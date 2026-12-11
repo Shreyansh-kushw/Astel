@@ -1,6 +1,7 @@
 import argparse
 import os
 import sys
+import json
 from dotenv import load_dotenv
 from openai import OpenAI
 
@@ -57,9 +58,18 @@ def main():
     print("Logs from your program will appear here!", file=sys.stderr)
 
     # Checking for tool calls
+    for choice in chat.choices:
+        if choice.message.tool_calls:
+            name = choice.message.tool_calls[0].function.name
+            arguments = choice.message.tool_calls[0].function.arguments
 
-    # TODO: Uncomment the following line to pass the first stage
-    print(chat.choices[0].message.content)
+            if name == "Read":
+                arguments = json.loads(arguments)
+                with open(arguments["file_path"]) as f:
+                    print(f.read())
+
+        else:
+            print(choice.message.content)
 
 
 if __name__ == "__main__":
