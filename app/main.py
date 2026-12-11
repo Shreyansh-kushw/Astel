@@ -74,6 +74,23 @@ def main():
                             "required": ["file_path", "content"]
                         }
                     }
+                },
+                {
+                    "type": "function",
+                    "function": {
+                        "name": "Bash",
+                        "description": "Executes shell commands.",
+                        "parameters": {
+                            "type":"object",
+                            "properties": {
+                                "command": {
+                                    "type": "string",
+                                    "description": "Shell command to execute."
+                                }
+                            },
+                            "required": ["command"]
+                        }
+                    }
                 }
             ] 
         )
