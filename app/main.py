@@ -2,6 +2,7 @@ import argparse
 import os
 import sys
 import json
+import subprocess
 from pathlib import Path
 from dotenv import load_dotenv
 from openai import OpenAI
@@ -16,6 +17,23 @@ BASE_URL = os.getenv("OPENROUTER_BASE_URL", default="https://openrouter.ai/api/v
 
 # CodeCrafters sets OPENROUTER_MODEL to anthropic/claude-haiku-4.5 when it runs your tests. Locally, you can set it to any model.
 MODEL = os.getenv("OPENROUTER_MODEL", default="meta/muse-ember-1.1:free")
+
+
+def run_bash(command):
+    result = subprocess.run(
+        command,
+        shell=True,
+        capture_output=True,
+        text=True
+    )
+
+    response = {
+        "exit_code": result.returncode,
+        "stdout": result.stdout,
+        "stderr": result.stderr
+    }
+
+    return json.dumps(response)
 
 
 def main():
@@ -138,6 +156,16 @@ def main():
                                 "content": content
                             }
                         )
+                    
+                    elif name == "Bash":
+                        arguments = json.loads(arguments)
+                        command = arguments['command']
+
+                        messages.append({
+                            "role": "tool",
+                            "tool_call_id": tool_call.id,
+                            "content": run_bash(command)
+                        })
 
 
             else:
