@@ -2,6 +2,7 @@ import argparse
 import os
 import sys
 import json
+from pathlib import Path
 from dotenv import load_dotenv
 from openai import OpenAI
 
@@ -52,6 +53,27 @@ def main():
                             "required": ["file_path"]
                         }
                     }
+                },
+                {
+                    "type": "function",
+                    "function": {
+                        "name": "Write",
+                        "description": "Writes content to a file.",
+                        "parameters": {
+                            "type":"object",
+                            "properties": {
+                                "file_path": {
+                                    "type": "string",
+                                    "description": "The path of the file to write to.",
+                                },
+                                "content": {
+                                    "type": "string",
+                                    "description": "The content to be written in the file."
+                                }
+                            },
+                            "required": ["file_path", "content"]
+                        }
+                    }
                 }
             ] 
         )
@@ -79,6 +101,27 @@ def main():
                                 "content": response
                             }
                         )
+                    
+                    elif name == "Write":
+                        arguments = json.loads(arguments)
+                        file_path = Path(arguments["file_path"])
+                        content = arguments["content"]
+
+                        if not file_path.exists():
+                            file_path.parent.mkdir(parents=True, exist_ok=True)
+                            file_path.touch()
+                        
+                        with open(file_path, "wt") as f:
+                            f.write(content)
+
+                        messages.append(
+                            {
+                                "role": "tool",
+                                "tool_call_id": tool_call.id,
+                                "content": content
+                            }
+                        )
+
 
             else:
                 print(choice.message.content)
