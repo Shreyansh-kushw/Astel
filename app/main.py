@@ -26,50 +26,64 @@ def main():
         raise RuntimeError("OPENROUTER_API_KEY is not set. CodeCrafters sets it when you run `codecrafters test` or `codecrafters submit`. To run your program directly, set it to your own OpenRouter key.")
 
     client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
-
-    chat = client.chat.completions.create(
-        model=MODEL,
-        messages=[{"role": "user", "content": args.p}],
-        tools= [
-            {
-                "type": "function",
-                "function": {
-                    "name": "Read",
-                    "description": "Reads and returns the contents of a file.",
-                    "parameters": {
-                        "type":"object",
-                        "properties": {
-                            "file_path": {
-                                "type": "string",
-                                "description": "The path of the file to read.",
-                            }
-                        },
-                        "required": ["file_path"]
-                    }
-                }
-            }
-        ] 
-    )
-
-    if not chat.choices or len(chat.choices) == 0:
-        raise RuntimeError("no choices in response")
+    messages = [{"role": "user", "content": args.p}]
 
     # You can use print statements as follows for debugging, they'll be visible when running tests.
     print("Logs from your program will appear here!", file=sys.stderr)
 
-    # Checking for tool calls
-    for choice in chat.choices:
-        if choice.message.tool_calls:
-            name = choice.message.tool_calls[0].function.name
-            arguments = choice.message.tool_calls[0].function.arguments
+    while True:
+        chat = client.chat.completions.create(
+            model=MODEL,
+            messages=messages,
+            tools= [
+                {
+                    "type": "function",
+                    "function": {
+                        "name": "Read",
+                        "description": "Reads and returns the contents of a file.",
+                        "parameters": {
+                            "type":"object",
+                            "properties": {
+                                "file_path": {
+                                    "type": "string",
+                                    "description": "The path of the file to read.",
+                                }
+                            },
+                            "required": ["file_path"]
+                        }
+                    }
+                }
+            ] 
+        )
 
-            if name == "Read":
-                arguments = json.loads(arguments)
-                with open(arguments["file_path"]) as f:
-                    print(f.read())
+        if not chat.choices or len(chat.choices) == 0:
+            raise RuntimeError("no choices in response")
 
-        else:
-            print(choice.message.content)
+        for index, choice in enumerate(chat.choices):
+            messages.append(choice.message)
+
+            if choice.message.tool_calls:
+                for tool_call in choice.message.tool_calls:
+                    name = tool_call.function.name
+                    arguments = tool_call.function.arguments
+
+                    if name == "Read":
+                        arguments = json.loads(arguments)
+                        with open(arguments["file_path"]) as f:
+                            response = f.read()
+
+                        messages.append(
+                            {
+                                "role": "tool",
+                                "tool_call_id": tool_call.id,
+                                "content": response
+                            }
+                        )
+
+            else:
+                print(choice.message.content)
+                return
+        
 
 
 if __name__ == "__main__":
