@@ -1,16 +1,19 @@
 import argparse
 import os
 import sys
-
+from dotenv import load_dotenv
 from openai import OpenAI
 
 # CodeCrafters sets OPENROUTER_API_KEY and OPENROUTER_BASE_URL when it runs your tests.
 # To run your program locally, set OPENROUTER_API_KEY to your own OpenRouter key.
+
+load_dotenv()
+
 API_KEY = os.getenv("OPENROUTER_API_KEY")
 BASE_URL = os.getenv("OPENROUTER_BASE_URL", default="https://openrouter.ai/api/v1")
 
 # CodeCrafters sets OPENROUTER_MODEL to anthropic/claude-haiku-4.5 when it runs your tests. Locally, you can set it to any model.
-MODEL = os.getenv("OPENROUTER_MODEL", default="anthropic/claude-haiku-4.5")
+MODEL = os.getenv("OPENROUTER_MODEL", default="meta/muse-ember-1.1:free")
 
 
 def main():
@@ -26,6 +29,25 @@ def main():
     chat = client.chat.completions.create(
         model=MODEL,
         messages=[{"role": "user", "content": args.p}],
+        tools= [
+            {
+                "type": "function",
+                "function": {
+                    "name": "Read",
+                    "description": "Reads and returns the contents of a file.",
+                    "parameters": {
+                        "type":"object",
+                        "properties": {
+                            "file_path": {
+                                "type": "string",
+                                "description": "The path of the file to read.",
+                            }
+                        },
+                        "required": ["file_path"]
+                    }
+                }
+            }
+        ] 
     )
 
     if not chat.choices or len(chat.choices) == 0:
@@ -35,7 +57,7 @@ def main():
     print("Logs from your program will appear here!", file=sys.stderr)
 
     # TODO: Uncomment the following line to pass the first stage
-    # print(chat.choices[0].message.content)
+    print(chat.choices[0].message.content)
 
 
 if __name__ == "__main__":
