@@ -15,8 +15,8 @@ def handle_tool_calls(messages, tool_calls):
         if name == "Read":
             try:
 
-                arguments = json.loads(arguments)
-                with open(arguments.get("file_path")) as f:
+                arguments = json.loads(arguments)   
+                with open(arguments["file_path"]) as f:
                     response = f.read()
             
             except FileNotFoundError:
@@ -66,8 +66,8 @@ def handle_tool_calls(messages, tool_calls):
         elif name == "Write":
             try:
                 arguments = json.loads(arguments)
-                file_path = Path(arguments.get("file_path", ""))
-                content = arguments.get("content", "")
+                file_path = Path(arguments["file_path"])
+                content = arguments["content"]
 
                 if not file_path.exists():
                     file_path.parent.mkdir(parents=True, exist_ok=True)
@@ -115,7 +115,7 @@ def handle_tool_calls(messages, tool_calls):
 
             try:
                 arguments = json.loads(arguments)
-                command = arguments.get('command', '')
+                command = arguments['command']
 
                 messages.append({
                     "role": "tool",
@@ -144,12 +144,12 @@ def handle_tool_calls(messages, tool_calls):
         elif name == "Skill":
                 try:
                     arguments = json.loads(arguments)
-                    skill_name = arguments.get('name')
+                    name = arguments['name']
                     args = arguments.get('args')
                     if isinstance(args, str):
                         args = args.split()
 
-                    response = invoke_skill(skill_name, args)
+                    response = invoke_skill(name, args)
                     messages.append(
                         {
                             "role": "tool",

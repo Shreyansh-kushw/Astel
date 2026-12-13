@@ -34,7 +34,7 @@ def test_read_reports_missing_file():
 
     handle_tool_calls(messages, [tool_call("Read", json.dumps({"file_path": "/missing/file"}))])
 
-    assert tool_message(messages).get("content") == "Error: File not found."
+    assert tool_message(messages)["content"] == "Error: File not found."
 
 
 def test_read_reports_invalid_json():
@@ -42,7 +42,7 @@ def test_read_reports_invalid_json():
 
     handle_tool_calls(messages, [tool_call("Read", "{")])
 
-    assert tool_message(messages).get("content") == "Error: Failed to parse json arguments"
+    assert tool_message(messages)["content"] == "Error: Failed to parse json arguments"
 
 
 def test_write_creates_parent_directories_and_returns_content(tmp_path):
@@ -55,7 +55,7 @@ def test_write_creates_parent_directories_and_returns_content(tmp_path):
     )
 
     assert file_path.read_text(encoding="utf-8") == "written"
-    assert tool_message(messages).get("content") == "written"
+    assert tool_message(messages)["content"] == "written"
 
 
 def test_write_reports_invalid_json():
@@ -63,7 +63,7 @@ def test_write_reports_invalid_json():
 
     handle_tool_calls(messages, [tool_call("Write", "{")])
 
-    assert tool_message(messages).get("content") == "Error: Failed to parse json arguments"
+    assert tool_message(messages)["content"] == "Error: Failed to parse json arguments"
 
 
 def test_bash_returns_runner_output(monkeypatch):
@@ -72,7 +72,7 @@ def test_bash_returns_runner_output(monkeypatch):
 
     handle_tool_calls(messages, [tool_call("Bash", json.dumps({"command": "pwd"}))])
 
-    assert tool_message(messages).get("content") == "ran:pwd"
+    assert tool_message(messages)["content"] == "ran:pwd"
 
 
 def test_skill_returns_instructions_to_model(monkeypatch):
@@ -97,7 +97,7 @@ def test_skill_allows_omitted_optional_arguments(monkeypatch):
 
     handle_tool_calls(messages, [tool_call("Skill", json.dumps({"name": "/review"}))])
 
-    assert tool_message(messages).get("content") == "/review:None"
+    assert tool_message(messages)["content"] == "/review:None"
 
 
 def test_unknown_tool_returns_error():
@@ -105,7 +105,7 @@ def test_unknown_tool_returns_error():
 
     handle_tool_calls(messages, [tool_call("Unknown", "{}")])
 
-    assert tool_message(messages).get("content") == "Error: Requested tool not found :Unknown"
+    assert tool_message(messages)["content"] == "Error: Requested tool not found :Unknown"
 
 
 def test_tool_calls_append_one_result_each(monkeypatch):
@@ -118,5 +118,5 @@ def test_tool_calls_append_one_result_each(monkeypatch):
 
     handle_tool_calls(messages, calls)
 
-    assert [message.get("tool_call_id") for message in messages] == ["call-1", "call-2"]
-    assert [message.get("content") for message in messages] == ["first", "second"]
+    assert [message["tool_call_id"] for message in messages] == ["call-1", "call-2"]
+    assert [message["content"] for message in messages] == ["first", "second"]

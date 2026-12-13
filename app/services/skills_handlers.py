@@ -14,8 +14,8 @@ def parse_skills():
         for skill in skills_dir.iterdir():
             if skill.is_dir() and Path(skill / "SKILL.md").exists():
                 _, frontmatter, _ = Path(skill/"SKILL.md").read_text(encoding="utf-8").split("---", 2)
-                metadata = yaml.safe_load(frontmatter) or {}
-                skillset.append(f"\t- {metadata.get('name', '')} - {metadata.get('description', '')}")
+                metadata = yaml.safe_load(frontmatter)
+                skillset.append(f"\t- {metadata['name']} - {metadata['description']}")
 
     return skillset
 
@@ -24,8 +24,8 @@ def invoke_skill(skill:str, arguments: list[str] | None = None):
     if _skill_exists(skill):
         _, frontmatter, body = Path(f".agent/skills/{skill[1:]}/SKILL.md").read_text(encoding="utf-8").split("---", 2)
         body = body.strip()
-        metadata = yaml.safe_load(frontmatter) or {}
-        skill_metadata = f"Skill: {metadata.get('name', '')} - (located at: .agent/skills/{skill[1:]})\nPaths in the instructions below are relative to that folder."
+        metadata = yaml.safe_load(frontmatter)
+        metadata = f"Skill: {metadata['name']} - (located at: .agent/skills/{skill[1:]})\nPaths in the instructions below are relative to that folder."
 
         if arguments:
             for i, argument in enumerate(arguments):
@@ -35,12 +35,7 @@ def invoke_skill(skill:str, arguments: list[str] | None = None):
             
             body = body.replace("$ARGUMENTS", " ".join(arguments))
         body = _regex_check(body)
-
-        return skill_metadata + "\n\n" + body
-
     else:
-        body = "/" + skill
-
-        return body
+        body = "/"+skill
     
-    
+    return metadata + "\n\n" + body

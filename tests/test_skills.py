@@ -37,7 +37,7 @@ def test_parse_prompt_preserves_plain_prompt(tmp_path, monkeypatch):
     messages = parse_prompt("List the project files")
 
     assert messages[1] == {"role": "user", "content": "List the project files"}
-    assert "You have access to the following skills" in messages[0].get("content")
+    assert "You have access to the following skills" in messages[0]["content"]
 
 
 def test_parse_prompt_invokes_prefixed_skill(tmp_path, monkeypatch):
@@ -46,9 +46,9 @@ def test_parse_prompt_invokes_prefixed_skill(tmp_path, monkeypatch):
 
     messages = parse_prompt("/review src/app.py")
 
-    assert messages[1].get("role") == "user"
-    assert "Inspect src/app.py" in messages[1].get("content")
-    assert "src/app.py" in messages[1].get("content")
+    assert messages[1]["role"] == "user"
+    assert "Inspect src/app.py" in messages[1]["content"]
+    assert "src/app.py" in messages[1]["content"]
 
 
 def test_parse_prompt_keeps_unknown_slash_command_as_text(tmp_path, monkeypatch):
@@ -56,4 +56,4 @@ def test_parse_prompt_keeps_unknown_slash_command_as_text(tmp_path, monkeypatch)
 
     messages = parse_prompt("/not-a-skill continue")
 
-    assert messages[1].get("content") == "/not-a-skill continue"
+    assert messages[1]["content"] == "/not-a-skill continue"
