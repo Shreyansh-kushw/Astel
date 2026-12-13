@@ -72,7 +72,7 @@ def invoke_skill(skill:str, arguments: list[str] | None = None):
 
         if arguments:
             for i, argument in enumerate(arguments):
-                pattern = rf'\${i}(?!\d)'
+                pattern = rf'\${i}(?!\w)'
                 body = re.sub(pattern, argument, body)
                 body = body.replace(f"$ARGUMENT[{i}]", argument)
             
