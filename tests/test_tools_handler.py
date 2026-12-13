@@ -20,7 +20,9 @@ def test_read_returns_file_contents(tmp_path):
     file_path.write_text("hello", encoding="utf-8")
     messages = []
 
-    handle_tool_calls(messages, [tool_call("Read", json.dumps({"file_path": str(file_path)}))])
+    handle_tool_calls(
+        messages, [tool_call("Read", json.dumps({"file_path": str(file_path)}))]
+    )
 
     assert tool_message(messages) == {
         "role": "tool",
@@ -32,7 +34,9 @@ def test_read_returns_file_contents(tmp_path):
 def test_read_reports_missing_file():
     messages = []
 
-    handle_tool_calls(messages, [tool_call("Read", json.dumps({"file_path": "/missing/file"}))])
+    handle_tool_calls(
+        messages, [tool_call("Read", json.dumps({"file_path": "/missing/file"}))]
+    )
 
     assert tool_message(messages)["content"] == "Error: File not found."
 
@@ -51,7 +55,11 @@ def test_write_creates_parent_directories_and_returns_content(tmp_path):
 
     handle_tool_calls(
         messages,
-        [tool_call("Write", json.dumps({"file_path": str(file_path), "content": "written"}))],
+        [
+            tool_call(
+                "Write", json.dumps({"file_path": str(file_path), "content": "written"})
+            )
+        ],
     )
 
     assert file_path.read_text(encoding="utf-8") == "written"
@@ -67,7 +75,9 @@ def test_write_reports_invalid_json():
 
 
 def test_bash_returns_runner_output(monkeypatch):
-    monkeypatch.setattr("services.tools_handler.run_bash", lambda command: f"ran:{command}")
+    monkeypatch.setattr(
+        "services.tools_handler.run_bash", lambda command: f"ran:{command}"
+    )
     messages = []
 
     handle_tool_calls(messages, [tool_call("Bash", json.dumps({"command": "pwd"}))])
@@ -76,12 +86,18 @@ def test_bash_returns_runner_output(monkeypatch):
 
 
 def test_skill_returns_instructions_to_model(monkeypatch):
-    monkeypatch.setattr("services.tools_handler.invoke_skill", lambda name, args: f"{name}:{args}")
+    monkeypatch.setattr(
+        "services.tools_handler.invoke_skill", lambda name, args: f"{name}:{args}"
+    )
     messages = []
 
     handle_tool_calls(
         messages,
-        [tool_call("Skill", json.dumps({"name": "/review", "args": "src/app.py inspect"}))],
+        [
+            tool_call(
+                "Skill", json.dumps({"name": "/review", "args": "src/app.py inspect"})
+            )
+        ],
     )
 
     assert tool_message(messages) == {
@@ -92,7 +108,9 @@ def test_skill_returns_instructions_to_model(monkeypatch):
 
 
 def test_skill_allows_omitted_optional_arguments(monkeypatch):
-    monkeypatch.setattr("services.tools_handler.invoke_skill", lambda name, args: f"{name}:{args}")
+    monkeypatch.setattr(
+        "services.tools_handler.invoke_skill", lambda name, args: f"{name}:{args}"
+    )
     messages = []
 
     handle_tool_calls(messages, [tool_call("Skill", json.dumps({"name": "/review"}))])
@@ -105,7 +123,9 @@ def test_unknown_tool_returns_error():
 
     handle_tool_calls(messages, [tool_call("Unknown", "{}")])
 
-    assert tool_message(messages)["content"] == "Error: Requested tool not found :Unknown"
+    assert (
+        tool_message(messages)["content"] == "Error: Requested tool not found :Unknown"
+    )
 
 
 def test_tool_calls_append_one_result_each(monkeypatch):

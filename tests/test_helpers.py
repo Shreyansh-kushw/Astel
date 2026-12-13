@@ -32,7 +32,9 @@ def test_run_bash_preserves_nonzero_exit_code():
 
 def test_run_bash_serializes_timeout(monkeypatch):
     def timeout(*args, **kwargs):
-        raise subprocess.TimeoutExpired(args[0], kwargs["timeout"], output="partial", stderr="waiting")
+        raise subprocess.TimeoutExpired(
+            args[0], kwargs["timeout"], output="partial", stderr="waiting"
+        )
 
     monkeypatch.setattr("utils.helpers.subprocess.run", timeout)
 

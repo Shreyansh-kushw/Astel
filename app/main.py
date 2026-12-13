@@ -31,7 +31,9 @@ def main():
     user_prompt = args.p.strip()
 
     if not API_KEY:
-        raise RuntimeError("OPENROUTER_API_KEY is not set. Set it in your environment or in a .env file at the project root.")
+        raise RuntimeError(
+            "OPENROUTER_API_KEY is not set. Set it in your environment or in a .env file at the project root."
+        )
 
     messages = parse_prompt(user_prompt)
 
@@ -41,7 +43,6 @@ def main():
     max_iter = 30
 
     while iteration <= max_iter:
-
         chat = run_agent(MODEL, messages, tools)
 
         if not chat.choices or len(chat.choices) == 0:
@@ -55,9 +56,9 @@ def main():
             else:
                 print(choice.message.content)
                 return
-        
+
         iteration += 1
-    
+
     print("--- Maximum iteration limit reached. ---")
 
 

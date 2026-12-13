@@ -22,7 +22,9 @@ def test_run_agent_sends_request_to_openai_compatible_client(monkeypatch):
     result = main.run_agent("test-model", [{"role": "user", "content": "hello"}], [])
 
     assert result is expected_response
-    openai_factory.assert_called_once_with(api_key="test-key", base_url="https://example.invalid/v1")
+    openai_factory.assert_called_once_with(
+        api_key="test-key", base_url="https://example.invalid/v1"
+    )
     client.chat.completions.create.assert_called_once()
 
 
@@ -64,7 +66,11 @@ def test_main_continues_after_tool_call(monkeypatch, capsys):
         ]
     )
     run_agent = Mock(side_effect=lambda *args: next(responses))
-    handle_calls = Mock(side_effect=lambda current_messages, calls: current_messages.append({"role": "tool"}))
+    handle_calls = Mock(
+        side_effect=lambda current_messages, calls: current_messages.append(
+            {"role": "tool"}
+        )
+    )
     monkeypatch.setattr("sys.argv", ["main.py", "-p", "read a file"])
     monkeypatch.setattr(main, "API_KEY", "test-key")
     monkeypatch.setattr(main, "parse_prompt", lambda prompt: messages)
@@ -90,7 +96,9 @@ def test_main_rejects_empty_choices(monkeypatch):
 
 
 def test_main_stops_at_iteration_limit(monkeypatch, capsys):
-    repeated_tool_response = chat_response(SimpleNamespace(content=None, tool_calls=[object()]))
+    repeated_tool_response = chat_response(
+        SimpleNamespace(content=None, tool_calls=[object()])
+    )
     run_agent = Mock(return_value=repeated_tool_response)
     monkeypatch.setattr("sys.argv", ["main.py", "-p", "keep working"])
     monkeypatch.setattr(main, "API_KEY", "test-key")
