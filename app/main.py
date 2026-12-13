@@ -3,6 +3,7 @@ import os
 import sys
 import json
 import subprocess
+import yaml
 from pathlib import Path
 from dotenv import load_dotenv
 from openai import OpenAI
@@ -35,6 +36,19 @@ def run_bash(command):
 
     return json.dumps(response)
 
+def parse_skills():
+
+    skillset = []
+    skills_dir = Path("/.agent/skills")
+
+    if skills_dir.exists():
+        for skill in skills_dir.iterdir():
+            if Path(skill / "SKILL.md").exists():
+                _, frontmatter, _ = Path(skill/"SKILL.md").read_text(encoding="utf-8")
+                metadata = yaml.safe_load(frontmatter)
+                skillset.append(f"\t- {metadata['name']} - {metadata['description']}")
+
+    return skillset
 
 def main():
     p = argparse.ArgumentParser()
@@ -45,7 +59,10 @@ def main():
         raise RuntimeError("OPENROUTER_API_KEY is not set. CodeCrafters sets it when you run `codecrafters test` or `codecrafters submit`. To run your program directly, set it to your own OpenRouter key.")
 
     client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
-    messages = [{"role": "user", "content": args.p}]
+    messages = [
+        {"role":"system", "content":f"You have access to the following skills:\n {'\n'.join(parse_skills())}"},
+        {"role": "user", "content": args.p},
+    ]
 
     # You can use print statements as follows for debugging, they'll be visible when running tests.
     print("Logs from your program will appear here!", file=sys.stderr)
