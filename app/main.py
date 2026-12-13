@@ -35,18 +35,29 @@ def regex_check(skill_body:str):
     return result
 
 def run_bash(command):
-    result = subprocess.run(
-        command,
-        shell=True,
-        capture_output=True,
-        text=True
-    )
 
-    response = {
-        "exit_code": result.returncode,
-        "stdout": result.stdout,
-        "stderr": result.stderr
-    }
+    try:
+        result = subprocess.run(
+            command,
+            shell=True,
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+    
+    except subprocess.TimeoutExpired as e:
+        response = {
+            "exit_code": e.returncode,
+            "stdout": e.stdout,
+            "stderr": e.stderr
+        }
+        
+    else:
+        response = {
+            "exit_code": result.returncode,
+            "stdout": result.stdout,
+            "stderr": result.stderr
+        }
 
     return json.dumps(response)
 
