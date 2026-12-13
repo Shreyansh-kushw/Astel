@@ -1,37 +1,23 @@
-[![progress-banner](https://backend.codecrafters.io/progress/claude-code/976b888a-1188-4d3e-b3d6-75250b8601c0)](https://app.codecrafters.io/users/Shreyansh-kushw?r=2qF)
+# Claude Code Agent
 
-This is a starting point for Python solutions to the
-["Build Your own Claude Code" Challenge](https://codecrafters.io/challenges/claude-code).
+A command-line coding assistant built in Python. It uses an OpenAI-compatible
+chat API and can read and write files, execute shell commands, and load local
+agent skills from `.agent/skills/`.
 
-Claude Code is an AI coding assistant that uses Large Language Models (LLMs) to
-understand code and perform actions through tool calls. In this challenge,
-you'll build your own Claude Code from scratch by implementing an LLM-powered
-coding assistant.
+## Requirements
 
-Along the way you'll learn about HTTP RESTful APIs, OpenAI-compatible tool
-calling, agent loop, and how to integrate multiple tools into an AI assistant.
+- Python 3.14 or newer
+- [uv](https://docs.astral.sh/uv/)
+- An API key for an OpenAI-compatible provider (OpenRouter by default)
 
-**Note**: If you're viewing this repo on GitHub, head over to
-[codecrafters.io](https://codecrafters.io) to try the challenge.
+## Setup
 
-# Passing the first stage
+Set `OPENROUTER_API_KEY` in your environment or in a `.env` file at the project
+root. Optional settings are `OPENROUTER_BASE_URL` and `OPENROUTER_MODEL`.
 
-The entry point for your `claude-code` implementation is in `app/main.py`. Study
-and uncomment the relevant code, and submit to pass the first stage:
+Install dependencies and run a prompt:
 
 ```sh
-codecrafters submit
+uv sync
+uv run app/main.py -p "List the contents of the current working directory"
 ```
-
-# Stage 2 & beyond
-
-Note: This section is for stages 2 and beyond.
-
-1. Ensure you have `uv` installed locally.
-2. Run `./your_program.sh` to run your program, which is implemented in
-   `app/main.py`.
-3. Local runs need your own [OpenRouter API key](https://openrouter.ai/keys) in
-   the `OPENROUTER_API_KEY` environment variable. CodeCrafters sets this when
-   you submit, so you don't need a key to pass stages.
-4. Run `codecrafters submit` to submit your solution to CodeCrafters. Test
-   output will be streamed to your terminal.

@@ -9,7 +9,7 @@ from utils.tools_config import tools
 
 
 def run_agent(model, messages, tools):
-    
+
     client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
 
     chat = client.chat.completions.create(
@@ -28,7 +28,7 @@ def main():
     user_prompt = args.p.strip()
 
     if not API_KEY:
-        raise RuntimeError("OPENROUTER_API_KEY is not set. CodeCrafters sets it when you run `codecrafters test` or `codecrafters submit`. To run your program directly, set it to your own OpenRouter key.")
+        raise RuntimeError("OPENROUTER_API_KEY is not set. Set it in your environment or in a .env file at the project root.")
 
     messages = parse_prompt(user_prompt)
 
