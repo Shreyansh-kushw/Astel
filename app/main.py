@@ -39,30 +39,54 @@ def run_bash(command):
 def parse_skills():
 
     skillset = []
-    skills_dir = Path("/.agent/skills")
+    skills_dir = Path(".agent/skills")
 
     if skills_dir.exists():
         for skill in skills_dir.iterdir():
             if Path(skill / "SKILL.md").exists():
-                _, frontmatter, _ = Path(skill/"SKILL.md").read_text(encoding="utf-8")
+                _, frontmatter, _ = Path(skill/"SKILL.md").read_text(encoding="utf-8").split("---", 2)
                 metadata = yaml.safe_load(frontmatter)
                 skillset.append(f"\t- {metadata['name']} - {metadata['description']}")
 
     return skillset
+
+def invoke_skill(skill:str):
+    
+    if Path(f".agent/skills/{skill}/SKILL.md").exists():
+        _, _, body = Path(f".agent/skills/{skill}/SKILL.md").read_text(encoding="utf-8").split("---", 2)
+        body = body.strip()
+    
+    else:
+        body = ""
+    
+    return body
+
 
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("-p", required=True)
     args = p.parse_args()
 
+    invoked_skill = args.p.split()[0][1:] if args.p.startswith("/") else None
+    prompt = args.p.split()[1:] if args.p.startswith("/") else args.p
+
     if not API_KEY:
         raise RuntimeError("OPENROUTER_API_KEY is not set. CodeCrafters sets it when you run `codecrafters test` or `codecrafters submit`. To run your program directly, set it to your own OpenRouter key.")
 
     client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
-    messages = [
-        {"role":"system", "content":f"You have access to the following skills:\n {'\n'.join(parse_skills())}"},
-        {"role": "user", "content": args.p},
-    ]
+
+    if not invoked_skill:
+        messages = [
+            {"role":"system", "content":f"You have access to the following skills:\n {'\n'.join(parse_skills())}"},
+            {"role": "user", "content": prompt},
+        ]
+    
+    else:
+        messages = [
+            {"role":"system", "content":f"You have access to the following skills:\n {'\n'.join(parse_skills())}"},
+            {"role":"user", "content": f"{invoke_skill(invoked_skill)}"},
+            {"role":"user", "content": f"{prompt}"},
+        ]
 
     # You can use print statements as follows for debugging, they'll be visible when running tests.
     print("Logs from your program will appear here!", file=sys.stderr)
