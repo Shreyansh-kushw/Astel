@@ -4,6 +4,8 @@ import sys
 import json
 import subprocess
 import yaml
+import re
+
 from pathlib import Path
 from dotenv import load_dotenv
 from openai import OpenAI
@@ -19,6 +21,17 @@ BASE_URL = os.getenv("OPENROUTER_BASE_URL", default="https://openrouter.ai/api/v
 # CodeCrafters sets OPENROUTER_MODEL to anthropic/claude-haiku-4.5 when it runs your tests. Locally, you can set it to any model.
 MODEL = os.getenv("OPENROUTER_MODEL", default="meta/muse-ember-1.1:free")
 
+def _skill_exists(skill:str): 
+
+    if Path(f".agent/skills/{skill[1:]}/SKILL.md").exists():
+        return True
+    
+    return False
+
+def regex_check(skill_body:str):
+
+    result = re.sub(r'\$(?:ARGUMENTS?(?:\[\d+\])?|\d+)', "", skill_body)
+    return result
 
 def run_bash(command):
     result = subprocess.run(
@@ -50,51 +63,91 @@ def parse_skills():
 
     return skillset
 
-def invoke_skill(skill:str, prompt: str):
+def invoke_skill(skill:str, arguments: list[str] | None = None):
     
-    if Path(f".agent/skills/{skill}/SKILL.md").exists():
-        _, _, body = Path(f".agent/skills/{skill}/SKILL.md").read_text(encoding="utf-8").split("---", 2)
+    if _skill_exists(skill):
+        _, _, body = Path(f".agent/skills/{skill[1:]}/SKILL.md").read_text(encoding="utf-8").split("---", 2)
         body = body.strip()
 
-        arguments = prompt.split()[1:]
-
-        for i, argument in enumerate():
-            body.replace(f"$[{i}]", argument)
-            body.replace(f"$ARGUMENT[{i}]", argument)
-        
-        body.replace("$ARGUMENTS", arguments)
-
-    
+        if arguments:
+            for i, argument in enumerate(arguments):
+                body = body.replace(f"${i}", argument)
+                body = body.replace(f"$ARGUMENT[{i}]", argument)
+            
+            body = body.replace("$ARGUMENTS", " ".join(arguments))
+            body = regex_check(body)
     else:
         body = "/"+skill
     
     return body
 
+def parse_prompt(user_prompt: str):
+
+    _skills = []
+    _arguments = []
+    _prompt = user_prompt.split()
+    
+    task_prompt = []
+    invoked_skills = []
+
+    messages = [{"role":"system", "content": f"You have access to the following skills:\n {'\n'.join(parse_skills())}"}]
+
+    i = 0
+    while i < len(_prompt):
+        while i < len(_prompt) and _prompt[i].startswith("/") and _skill_exists(_prompt[i]):
+            _skills.append(_prompt[i])
+            i+=1
+        
+        while i < len(_prompt) and (not _prompt[i].startswith("/") or not _skill_exists(_prompt[i])):
+            _arguments.append(_prompt[i])
+            i+=1
+
+        if _skills:
+            for skill in _skills:
+                invoked_skills.append(invoke_skill(skill, _arguments))
+            else:
+                task_prompt.append(" ".join(_arguments))
+                _arguments = []
+                _skills = []
+        
+        else:
+            task_prompt.append(" ".join(_arguments))
+            _arguments = []
+    else:
+        if _skills:
+            for skill in _skills:
+                invoked_skills.append(invoke_skill(skill))
+    
+    if invoked_skills:
+        messages.append(
+            {
+                "role":"user",
+                "content": f"{'\n\n'.join(invoked_skills)}\n\n{'\n'.join(task_prompt)}"
+            }
+        )
+    
+    else:
+        messages.append(
+            {
+                "role":"user",
+                "content": f"{'\n'.join(task_prompt)}"
+            }
+        )
+    
+    return messages
 
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("-p", required=True)
     args = p.parse_args()
 
-    invoked_skill = args.p.split()[0][1:] if args.p.startswith("/") else None
-    prompt = args.p.split()[1:] if args.p.startswith("/") else args.p
-
+    user_prompt = args.p.strip()
     if not API_KEY:
         raise RuntimeError("OPENROUTER_API_KEY is not set. CodeCrafters sets it when you run `codecrafters test` or `codecrafters submit`. To run your program directly, set it to your own OpenRouter key.")
 
     client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
 
-    if not invoked_skill:
-        messages = [
-            {"role":"system", "content":f"You have access to the following skills:\n {'\n'.join(parse_skills())}"},
-            {"role": "user", "content": prompt},
-        ]
-    
-    else:
-        messages = [
-            {"role":"system", "content":f"You have access to the following skills:\n {'\n'.join(parse_skills())}"},
-            {"role":"user", "content": f"{invoke_skill(invoked_skill, args.p)}\n\n{prompt}"},
-        ]
+    messages = parse_prompt(user_prompt)
 
     # You can use print statements as follows for debugging, they'll be visible when running tests.
     print("Logs from your program will appear here!", file=sys.stderr)
@@ -166,7 +219,7 @@ def main():
             raise RuntimeError("no choices in response")
 
         for index, choice in enumerate(chat.choices):
-            messages.append(choice.message)
+            messages.append(choice.message.model_dump(exclude_none=True))
 
             if choice.message.tool_calls:
                 for tool_call in choice.message.tool_calls:
@@ -175,36 +228,84 @@ def main():
 
                     if name == "Read":
                         arguments = json.loads(arguments)
-                        with open(arguments["file_path"]) as f:
-                            response = f.read()
 
-                        messages.append(
-                            {
-                                "role": "tool",
-                                "tool_call_id": tool_call.id,
-                                "content": response
-                            }
-                        )
-                    
+                        try:
+                            with open(arguments["file_path"]) as f:
+                                response = f.read()
+                        
+                        except FileNotFoundError:
+                            messages.append(
+                                {
+                                    "role": "tool",
+                                    "tool_call_id": tool_call.id,
+                                    "content": "Error: File not found."
+                                }
+                            )
+                        
+                        except PermissionError:
+                            messages.append(
+                                {
+                                    "role": "tool",
+                                    "tool_call_id": tool_call.id,
+                                    "content": "Error: File read access denied."
+                                }
+                            )
+                        
+                        except Exception as e:
+                            messages.append(
+                                {
+                                    "role": "tool",
+                                    "tool_call_id": tool_call.id,
+                                    "content": f"Error encountered: {e}"
+                                }
+                            )
+                        else:
+                            messages.append(
+                                {
+                                    "role": "tool",
+                                    "tool_call_id": tool_call.id,
+                                    "content": response
+                                }
+                            )
+                        
                     elif name == "Write":
                         arguments = json.loads(arguments)
                         file_path = Path(arguments["file_path"])
                         content = arguments["content"]
 
-                        if not file_path.exists():
-                            file_path.parent.mkdir(parents=True, exist_ok=True)
-                            file_path.touch()
-                        
-                        with open(file_path, "wt") as f:
-                            f.write(content)
+                        try:
+                            if not file_path.exists():
+                                file_path.parent.mkdir(parents=True, exist_ok=True)
+                                file_path.touch()
+                            
+                            with open(file_path, "wt") as f:
+                                f.write(content)
 
-                        messages.append(
-                            {
-                                "role": "tool",
-                                "tool_call_id": tool_call.id,
-                                "content": content
-                            }
-                        )
+                            messages.append(
+                                {
+                                    "role": "tool",
+                                    "tool_call_id": tool_call.id,
+                                    "content": content
+                                }
+                            )
+                        
+                        except PermissionError:
+                            messages.append(
+                                {
+                                    "role": "tool",
+                                    "tool_call_id": tool_call.id,
+                                    "content": "Error: Permission denied."
+                                }
+                            )
+                        
+                        except Exception as e:
+                            messages.append(
+                                {
+                                    "tole": "tool",
+                                    "tool_call_id": tool_call.id,
+                                    "content": f"Error encountered: {e}",
+                                }
+                            )
                     
                     elif name == "Bash":
                         arguments = json.loads(arguments)
@@ -216,6 +317,14 @@ def main():
                             "content": run_bash(command)
                         })
 
+                    else:
+                        messages.append(
+                            {
+                                "tole": "tool",
+                                "tool_call_id": tool_call.id,
+                                "content": f"Error: Requested tool not found :{name}",
+                            }
+                        )
 
             else:
                 print(choice.message.content)
