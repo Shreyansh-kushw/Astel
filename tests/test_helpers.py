@@ -32,12 +32,12 @@ def test_run_bash_preserves_nonzero_exit_code():
 
 def test_run_bash_serializes_timeout(monkeypatch):
     def timeout(*args, **kwargs):
-        raise subprocess.TimeoutExpired(args[0], kwargs["timeout"], output="partial", stderr="waiting")
+        raise subprocess.TimeoutExpired(args[0], kwargs.get("timeout"), output="partial", stderr="waiting")
 
     monkeypatch.setattr("utils.helpers.subprocess.run", timeout)
 
     result = json.loads(run_bash("long-running-command"))
 
-    assert result["exit_code"] == 124
-    assert result["stdout"] == "partial"
-    assert result["stderr"] == "waiting"
+    assert result.get("exit_code") == 124
+    assert result.get("stdout") == "partial"
+    assert result.get("stderr") == "waiting"
