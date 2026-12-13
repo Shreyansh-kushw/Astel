@@ -7,6 +7,7 @@ from utils.helpers import run_bash
 
 
 def handle_tool_calls(messages, tool_calls):
+    """Execute model-requested tools and append each result to the chat messages."""
     
     for tool_call in tool_calls:
         name = tool_call.function.name

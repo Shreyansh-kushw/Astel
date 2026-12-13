@@ -6,6 +6,7 @@ from utils.helpers import _regex_check, _skill_exists
 
 
 def parse_skills():
+    """Return names and descriptions for valid local skill directories."""
 
     skillset = []
     skills_dir = Path(".agent/skills")
@@ -19,7 +20,9 @@ def parse_skills():
 
     return skillset
 
+
 def invoke_skill(skill:str, arguments: list[str] | None = None):
+    """Load a skill and replace its argument placeholders with supplied values."""
     
     if _skill_exists(skill):
         _, frontmatter, body = Path(f".agent/skills/{skill[1:]}/SKILL.md").read_text(encoding="utf-8").split("---", 2)

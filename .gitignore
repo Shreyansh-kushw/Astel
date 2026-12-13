@@ -174,3 +174,6 @@ cython_debug/
 .pypirc
 calculator.py
 .agent
+
+# Local architecture and design notes
+WHITEBOARD.md

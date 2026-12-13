@@ -9,6 +9,7 @@ from utils.tools_config import tools
 
 
 def run_agent(model, messages, tools):
+    """Send one chat-completion request and return the provider response."""
 
     client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
 
@@ -20,7 +21,9 @@ def run_agent(model, messages, tools):
 
     return chat
 
+
 def main():
+    """Parse command-line input and run the interactive agent loop."""
     p = argparse.ArgumentParser()
     p.add_argument("-p", required=True)
     args = p.parse_args()

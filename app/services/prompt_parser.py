@@ -3,6 +3,7 @@ from utils.helpers import _skill_exists
 
 
 def parse_prompt(user_prompt: str):
+    """Convert a user prompt and invoked skills into chat messages for the agent."""
 
     _skills = []
     _arguments = []
