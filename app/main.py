@@ -50,14 +50,23 @@ def parse_skills():
 
     return skillset
 
-def invoke_skill(skill:str):
+def invoke_skill(skill:str, prompt: str):
     
     if Path(f".agent/skills/{skill}/SKILL.md").exists():
         _, _, body = Path(f".agent/skills/{skill}/SKILL.md").read_text(encoding="utf-8").split("---", 2)
         body = body.strip()
+
+        arguments = prompt.split()[1:]
+
+        for i, argument in enumerate():
+            body.replace(f"$[{i}]", argument)
+            body.replace(f"$ARGUMENT[{i}]", argument)
+        
+        body.replace("$ARGUMENTS", arguments)
+
     
     else:
-        body = ""
+        body = "/"+skill
     
     return body
 
@@ -84,8 +93,7 @@ def main():
     else:
         messages = [
             {"role":"system", "content":f"You have access to the following skills:\n {'\n'.join(parse_skills())}"},
-            {"role":"user", "content": f"{invoke_skill(invoked_skill)}"},
-            {"role":"user", "content": f"{prompt}"},
+            {"role":"user", "content": f"{invoke_skill(invoked_skill, args.p)}\n\n{prompt}"},
         ]
 
     # You can use print statements as follows for debugging, they'll be visible when running tests.
