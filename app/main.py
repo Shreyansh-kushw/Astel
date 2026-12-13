@@ -105,7 +105,7 @@ def parse_prompt(user_prompt: str):
     task_prompt = []
     invoked_skills = []
 
-    messages = [{"role":"system", "content": f"You have access to the following skills:\n {'\n'.join(parse_skills())}"}]
+    messages = [{"role":"system", "content": f"You have access to the following skills:\n {'\n'.join(parse_skills())}.\nIf a skill matches the user's request, call the Skill tool with its name and follow the instructions it returns."}]
 
     i = 0
     while i < len(_prompt):
@@ -169,7 +169,7 @@ def main():
 
     iteration = 1
     max_iter = 30
-
+    print(messages)
     while iteration <= max_iter:
         chat = client.chat.completions.create(
             model=MODEL,
@@ -229,7 +229,22 @@ def main():
                             "required": ["command"]
                         }
                     }
-                }
+                },
+                {
+                    "type": "function",
+                    "function": {
+                        "name": "Skill",
+                        "description": "Load a skill's instructions into the conversation",
+                        "parameters": {
+                            "type": "object",
+                            "properties": {
+                                "name": { "type": "string", "description": "The name of the skill to use" },
+                                "args": { "type": "string", "description": "Optional arguments for the skill" }
+                                },
+                            "required": ["name"],
+                        }
+                    }
+                },
             ] 
         )
 
@@ -237,7 +252,7 @@ def main():
             raise RuntimeError("no choices in response")
 
         for index, choice in enumerate(chat.choices):
-            messages.append(choice.message.model_dump(exclude_none=True))
+            messages.append(choice.message)
 
             if choice.message.tool_calls:
                 for tool_call in choice.message.tool_calls:
@@ -373,11 +388,36 @@ def main():
                                 }
                             )
                     
+                    elif name == "Skill":
+                            try:
+                                arguments = json.loads(arguments)
+                                name = arguments['name']
+                                args = arguments['args']
+
+                                invoke_skill(name, args)
+                            
+                            except JSONDecodeError:
+                                messages.append(
+                                    {
+                                        "role": "tool",
+                                        "tool_call_id": tool_call.id,
+                                        "content": "Error: Failed to parse json arguments"
+                                    }
+                                )
+                            
+                            except Exception as e:
+                                messages.append(
+                                    {
+                                        "role": "tool",
+                                        "tool_call_id": tool_call.id,
+                                        "content": f"Error encountered: {e}",
+                                    }
+                                )
 
                     else:
                         messages.append(
                             {
-                                "tole": "tool",
+                                "role": "tool",
                                 "tool_call_id": tool_call.id,
                                 "content": f"Error: Requested tool not found :{name}",
                             }
