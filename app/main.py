@@ -9,6 +9,7 @@ import re
 from pathlib import Path
 from dotenv import load_dotenv
 from openai import OpenAI
+from json import JSONDecodeError
 
 # CodeCrafters sets OPENROUTER_API_KEY and OPENROUTER_BASE_URL when it runs your tests.
 # To run your program locally, set OPENROUTER_API_KEY to your own OpenRouter key.
@@ -56,7 +57,7 @@ def parse_skills():
 
     if skills_dir.exists():
         for skill in skills_dir.iterdir():
-            if Path(skill / "SKILL.md").exists():
+            if skill.is_dir() and Path(skill / "SKILL.md").exists():
                 _, frontmatter, _ = Path(skill/"SKILL.md").read_text(encoding="utf-8").split("---", 2)
                 metadata = yaml.safe_load(frontmatter)
                 skillset.append(f"\t- {metadata['name']} - {metadata['description']}")
@@ -71,11 +72,12 @@ def invoke_skill(skill:str, arguments: list[str] | None = None):
 
         if arguments:
             for i, argument in enumerate(arguments):
-                body = body.replace(f"${i}", argument)
+                pattern = rf'\${i}(?!\d)'
+                body = re.sub(pattern, argument, body)
                 body = body.replace(f"$ARGUMENT[{i}]", argument)
             
             body = body.replace("$ARGUMENTS", " ".join(arguments))
-            body = regex_check(body)
+        body = regex_check(body)
     else:
         body = "/"+skill
     
@@ -152,7 +154,10 @@ def main():
     # You can use print statements as follows for debugging, they'll be visible when running tests.
     print("Logs from your program will appear here!", file=sys.stderr)
 
-    while True:
+    iteration = 1
+    max_iter = 10
+
+    while iteration <= max_iter:
         chat = client.chat.completions.create(
             model=MODEL,
             messages=messages,
@@ -227,9 +232,9 @@ def main():
                     arguments = tool_call.function.arguments
 
                     if name == "Read":
-                        arguments = json.loads(arguments)
-
                         try:
+
+                            arguments = json.loads(arguments)   
                             with open(arguments["file_path"]) as f:
                                 response = f.read()
                         
@@ -248,6 +253,15 @@ def main():
                                     "role": "tool",
                                     "tool_call_id": tool_call.id,
                                     "content": "Error: File read access denied."
+                                }
+                            )
+
+                        except JSONDecodeError:
+                            messages.append(
+                                {
+                                    "role": "tool",
+                                    "tool_call_id": tool_call.id,
+                                    "content": "Error: Failed to parse json arguments"
                                 }
                             )
                         
@@ -269,11 +283,11 @@ def main():
                             )
                         
                     elif name == "Write":
-                        arguments = json.loads(arguments)
-                        file_path = Path(arguments["file_path"])
-                        content = arguments["content"]
-
                         try:
+                            arguments = json.loads(arguments)
+                            file_path = Path(arguments["file_path"])
+                            content = arguments["content"]
+
                             if not file_path.exists():
                                 file_path.parent.mkdir(parents=True, exist_ok=True)
                                 file_path.touch()
@@ -297,25 +311,55 @@ def main():
                                     "content": "Error: Permission denied."
                                 }
                             )
-                        
+
+                        except JSONDecodeError:
+                            messages.append(
+                                {
+                                    "role": "tool",
+                                    "tool_call_id": tool_call.id,
+                                    "content": "Error: Failed to parse json arguments"
+                                }
+                            )
+
                         except Exception as e:
                             messages.append(
                                 {
-                                    "tole": "tool",
+                                    "role": "tool",
                                     "tool_call_id": tool_call.id,
                                     "content": f"Error encountered: {e}",
                                 }
                             )
                     
                     elif name == "Bash":
-                        arguments = json.loads(arguments)
-                        command = arguments['command']
 
-                        messages.append({
-                            "role": "tool",
-                            "tool_call_id": tool_call.id,
-                            "content": run_bash(command)
-                        })
+                        try:
+                            arguments = json.loads(arguments)
+                            command = arguments['command']
+
+                            messages.append({
+                                "role": "tool",
+                                "tool_call_id": tool_call.id,
+                                "content": run_bash(command)
+                            })
+
+                        except JSONDecodeError:
+                            messages.append(
+                                {
+                                    "role": "tool",
+                                    "tool_call_id": tool_call.id,
+                                    "content": "Error: Failed to parse json arguments"
+                                }
+                            )
+                        
+                        except Exception as e:
+                            messages.append(
+                                {
+                                    "role": "tool",
+                                    "tool_call_id": tool_call.id,
+                                    "content": f"Error encountered: {e}",
+                                }
+                            )
+                    
 
                     else:
                         messages.append(
@@ -330,6 +374,7 @@ def main():
                 print(choice.message.content)
                 return
         
+        iteration += 1
 
 
 if __name__ == "__main__":
