@@ -51,7 +51,7 @@ def run_bash(command):
             "stdout": e.stdout,
             "stderr": e.stderr
         }
-        
+
     else:
         response = {
             "exit_code": result.returncode,
@@ -78,8 +78,10 @@ def parse_skills():
 def invoke_skill(skill:str, arguments: list[str] | None = None):
     
     if _skill_exists(skill):
-        _, _, body = Path(f".agent/skills/{skill[1:]}/SKILL.md").read_text(encoding="utf-8").split("---", 2)
+        _, frontmatter, body = Path(f".agent/skills/{skill[1:]}/SKILL.md").read_text(encoding="utf-8").split("---", 2)
         body = body.strip()
+        metadata = yaml.safe_load(frontmatter)
+        metadata = f"Skill: {metadata['name']} - (located at: .agent/skills/{skill[1:]})\nPaths in the instructions below are relative to that folder."
 
         if arguments:
             for i, argument in enumerate(arguments):
@@ -92,7 +94,7 @@ def invoke_skill(skill:str, arguments: list[str] | None = None):
     else:
         body = "/"+skill
     
-    return body
+    return metadata + "\n\n" + body
 
 def parse_prompt(user_prompt: str):
 
