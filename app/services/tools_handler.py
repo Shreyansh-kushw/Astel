@@ -145,9 +145,18 @@ def handle_tool_calls(messages, tool_calls):
                 try:
                     arguments = json.loads(arguments)
                     name = arguments['name']
-                    args = arguments['args']
+                    args = arguments.get('args')
+                    if isinstance(args, str):
+                        args = args.split()
 
-                    invoke_skill(name, args)
+                    response = invoke_skill(name, args)
+                    messages.append(
+                        {
+                            "role": "tool",
+                            "tool_call_id": tool_call.id,
+                            "content": response,
+                        }
+                    )
                 
                 except JSONDecodeError:
                     messages.append(

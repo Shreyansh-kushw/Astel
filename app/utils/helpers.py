@@ -26,7 +26,7 @@ def run_bash(command):
     
     except subprocess.TimeoutExpired as e:
         response = {
-            "exit_code": e.returncode,
+            "exit_code": 124,
             "stdout": e.stdout,
             "stderr": e.stderr
         }

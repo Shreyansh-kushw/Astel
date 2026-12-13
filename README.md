@@ -15,9 +15,34 @@ agent skills from `.agent/skills/`.
 Set `OPENROUTER_API_KEY` in your environment or in a `.env` file at the project
 root. Optional settings are `OPENROUTER_BASE_URL` and `OPENROUTER_MODEL`.
 
-Install dependencies and run a prompt:
+Install dependencies, including the test tools, and run a prompt:
 
 ```sh
-uv sync
+uv sync --group dev
+uv run app/main.py -p "List the contents of the current working directory"
+```
+
+## Tests
+
+Run the automated suite from the project root:
+
+```sh
+uv run pytest
+```
+
+To run one test module or get a concise report:
+
+```sh
+uv run pytest tests/test_tools_handler.py -q
+uv run pytest -q
+```
+
+The automated tests use temporary files and mocked API responses. They do not
+need an API key or make network requests.
+
+For a manual end-to-end check, set `OPENROUTER_API_KEY` in your environment or
+the project-root `.env` file, then run:
+
+```sh
 uv run app/main.py -p "List the contents of the current working directory"
 ```
