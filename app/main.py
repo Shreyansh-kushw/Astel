@@ -155,7 +155,7 @@ def main():
     print("Logs from your program will appear here!", file=sys.stderr)
 
     iteration = 1
-    max_iter = 10
+    max_iter = 30
 
     while iteration <= max_iter:
         chat = client.chat.completions.create(
@@ -375,6 +375,9 @@ def main():
                 return
         
         iteration += 1
+    
+    else:
+        print("--- Maximum iteration limit reached. ---")
 
 
 if __name__ == "__main__":
