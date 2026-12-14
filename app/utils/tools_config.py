@@ -75,4 +75,45 @@ tools = [
             },
         },
     },
+    {
+        "type": "function",
+        "function": {
+            "name": "Edit",
+            "description": """
+Edits an existing file using exact string matching.
+Supports replacing, inserting before or after an existing string,
+and deleting content by replacing it with an empty string.
+The old_string must uniquely identify the edit location.
+""",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "file_path": {
+                        "type": "string",
+                        "description": "Path of the file to edit."
+                    },
+                    "old_string": {
+                        "type": "string",
+                        "description": "Existing code used to locate the edit position. Must match exactly and uniquely."
+                    },
+                    "new_string": {
+                        "type": "string",
+                        "description": "New code to insert or replace the matched content with."
+                    },
+                    "operation": {
+                        "type": "string",
+                        "enum": ["replace", "insert_before", "insert_after"],
+                        "description": "replace: replace old_string; insert_before: insert new_string before old_string; insert_after: insert new_string after old_string."
+                    }
+                },
+                "required": [
+                    "file_path",
+                    "old_string",
+                    "new_string",
+                    "operation"
+                ],
+                "additionalProperties": False
+            }
+        }
+    },
 ]
