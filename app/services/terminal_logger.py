@@ -28,7 +28,10 @@ def _print_block(label, value):
 
 
 def log_iteration(iteration, max_iterations):
-    print(f"\n[Turn {iteration}/{max_iterations}] Waiting for response...", file=sys.stderr)
+    print(
+        f"\n[Turn {iteration}/{max_iterations}] Waiting for response...",
+        file=sys.stderr,
+    )
 
 
 def log_assistant_message(content):
