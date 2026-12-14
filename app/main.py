@@ -3,7 +3,6 @@ import sys
 
 from services.agent import run_agent_loop
 from services.prompt_parser import parse_prompt
-from services.tools_handler import handle_tool_calls
 from utils.config import API_KEY, BASE_URL, MODEL
 from utils.tools_config import tools
 
