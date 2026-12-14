@@ -185,7 +185,9 @@ def handle_tool_calls(messages, tool_calls):
                             response = "Old string not unique or not found in file."
                         else:
                             if operation == "replace":
-                                updated_content = content.replace(old_string, new_string, 1)
+                                updated_content = content.replace(
+                                    old_string, new_string, 1
+                                )
                             elif operation == "insert_before":
                                 updated_content = content.replace(
                                     old_string, new_string + old_string, 1
