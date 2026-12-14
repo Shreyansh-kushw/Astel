@@ -7,6 +7,7 @@ from utils.config import API_KEY, MODEL, BASE_URL
 from utils.tools_config import tools
 from utils.helpers import _regex_check, _skill_exists
 
+
 def parse_skills():
     """Return names and descriptions for valid local skill directories."""
 
@@ -47,20 +48,22 @@ def invoke_skill(skill: str, arguments: list[str] | None = None):
             body = body.replace("$ARGUMENTS", " ".join(arguments))
         body = metadata + "\n\n" + _regex_check(body)
 
-        if frontmatter.get('context', '') == 'fork':
-
-            messages = [{
-                "role": "user",
-                "content": body,
-            }]
+        if frontmatter.get("context", "") == "fork":
+            messages = [
+                {
+                    "role": "user",
+                    "content": body,
+                }
+            ]
 
             response = run_agent_loop(MODEL, messages, tools, 30, API_KEY, BASE_URL)
 
-            return f"Skill {skill[1:]} ran in a separate context and returned: {response}"
-        
+            return (
+                f"Skill {skill[1:]} ran in a separate context and returned: {response}"
+            )
+
         return body
 
     else:
         body = "/" + skill
         return body
-

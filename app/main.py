@@ -6,6 +6,7 @@ from services.prompt_parser import parse_prompt
 from utils.config import API_KEY, BASE_URL, MODEL
 from utils.tools_config import tools
 
+
 def main():
     """Parse command-line input and run the interactive agent loop."""
 
@@ -24,7 +25,9 @@ def main():
 
     print("Logs from your program will appear here!", file=sys.stderr)
 
-    response = run_agent_loop(MODEL, messages, tools, max_iterations=30, API_KEY=API_KEY, BASE_URL=BASE_URL)
+    response = run_agent_loop(
+        MODEL, messages, tools, max_iterations=30, API_KEY=API_KEY, BASE_URL=BASE_URL
+    )
 
     print(response)
 

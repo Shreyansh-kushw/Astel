@@ -1,5 +1,6 @@
 from openai import OpenAI
 
+
 def run_agent(model, messages, tools, API_KEY, BASE_URL):
     """Send one chat-completion request and return the provider response."""
 
@@ -12,6 +13,7 @@ def run_agent(model, messages, tools, API_KEY, BASE_URL):
     )
 
     return chat
+
 
 def run_agent_loop(model, messages, tools, max_iterations, API_KEY, BASE_URL):
     from services.tools_handler import handle_tool_calls
@@ -31,7 +33,6 @@ def run_agent_loop(model, messages, tools, max_iterations, API_KEY, BASE_URL):
                 handle_tool_calls(messages, choice.message.tool_calls)
             else:
                 return choice.message.content
-                
 
         iteration += 1
 

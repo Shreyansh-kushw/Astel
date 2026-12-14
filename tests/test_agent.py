@@ -20,7 +20,11 @@ def test_run_agent_sends_request_to_openai_compatible_client(monkeypatch):
     messages = [{"role": "user", "content": "hello"}]
     tool_definitions = [{"type": "function"}]
     result = agent.run_agent(
-        "test-model", messages, tool_definitions, "test-key", "https://example.invalid/v1"
+        "test-model",
+        messages,
+        tool_definitions,
+        "test-key",
+        "https://example.invalid/v1",
     )
 
     assert result is expected_response
