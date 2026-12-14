@@ -1,3 +1,5 @@
+import sys
+
 from openai import OpenAI
 
 
@@ -21,6 +23,10 @@ def run_agent_loop(model, messages, tools, max_iterations, API_KEY, BASE_URL):
     iteration = 1
 
     while iteration <= max_iterations:
+        print(
+            f"[agent] Iteration {iteration}/{max_iterations}: sending request",
+            file=sys.stderr,
+        )
         chat = run_agent(model, messages, tools, API_KEY, BASE_URL)
 
         if not chat.choices:
@@ -30,10 +36,17 @@ def run_agent_loop(model, messages, tools, max_iterations, API_KEY, BASE_URL):
             messages.append(choice.message)
 
             if choice.message.tool_calls:
+                print(
+                    f"[agent] Assistant requested {len(choice.message.tool_calls)} tool call(s)",
+                    file=sys.stderr,
+                )
                 handle_tool_calls(messages, choice.message.tool_calls)
             else:
+                if choice.message.content:
+                    print(f"[agent] Assistant: {choice.message.content}", file=sys.stderr)
                 return choice.message.content
 
         iteration += 1
 
+    print("[agent] Maximum iteration limit reached", file=sys.stderr)
     return "--- Maximum iteration limit reached. ---"

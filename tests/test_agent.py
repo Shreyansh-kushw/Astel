@@ -36,7 +36,7 @@ def test_run_agent_sends_request_to_openai_compatible_client(monkeypatch):
     )
 
 
-def test_run_agent_loop_continues_after_tool_call(monkeypatch):
+def test_run_agent_loop_continues_after_tool_call(monkeypatch, capsys):
     tool_calls = [object()]
     responses = iter(
         [
@@ -58,6 +58,10 @@ def test_run_agent_loop_continues_after_tool_call(monkeypatch):
     assert run_agent.call_count == 2
     handle_calls.assert_called_once_with(messages, tool_calls)
     assert messages[-2] == {"role": "tool"}
+    logs = capsys.readouterr().err
+    assert "[agent] Iteration 1/30: sending request" in logs
+    assert "[agent] Assistant requested 1 tool call(s)" in logs
+    assert "[agent] Assistant: Done" in logs
 
 
 def test_run_agent_loop_rejects_empty_choices(monkeypatch):

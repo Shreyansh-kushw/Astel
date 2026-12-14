@@ -172,7 +172,7 @@ def test_edit_reports_file_operation_error(tmp_path, monkeypatch):
     )
 
 
-def test_read_returns_file_contents(tmp_path):
+def test_read_returns_file_contents_and_logs_tool_activity(tmp_path, capsys):
     file_path = tmp_path / "notes.txt"
     file_path.write_text("hello", encoding="utf-8")
     messages = []
@@ -186,6 +186,10 @@ def test_read_returns_file_contents(tmp_path):
         "tool_call_id": "call-1",
         "content": "hello",
     }
+    logs = capsys.readouterr().err
+    assert "[tool] Calling Read (call-1)" in logs
+    assert '"file_path"' in logs
+    assert "[tool] Result from Read (call-1): hello" in logs
 
 
 def test_read_reports_missing_file():
