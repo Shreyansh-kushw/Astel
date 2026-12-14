@@ -1,29 +1,15 @@
 import argparse
 import sys
 
-from openai import OpenAI
+from services.agent import run_agent_loop
 from services.prompt_parser import parse_prompt
 from services.tools_handler import handle_tool_calls
 from utils.config import API_KEY, BASE_URL, MODEL
 from utils.tools_config import tools
 
-
-def run_agent(model, messages, tools):
-    """Send one chat-completion request and return the provider response."""
-
-    client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
-
-    chat = client.chat.completions.create(
-        model=model,
-        messages=messages,
-        tools=tools,
-    )
-
-    return chat
-
-
 def main():
     """Parse command-line input and run the interactive agent loop."""
+
     p = argparse.ArgumentParser()
     p.add_argument("-p", required=True)
     args = p.parse_args()
@@ -39,27 +25,9 @@ def main():
 
     print("Logs from your program will appear here!", file=sys.stderr)
 
-    iteration = 1
-    max_iter = 30
+    response = run_agent_loop(MODEL, messages, tools, max_iterations=30, API_KEY=API_KEY, BASE_URL=BASE_URL)
 
-    while iteration <= max_iter:
-        chat = run_agent(MODEL, messages, tools)
-
-        if not chat.choices or len(chat.choices) == 0:
-            raise RuntimeError("no choices in response")
-
-        for index, choice in enumerate(chat.choices):
-            messages.append(choice.message)
-
-            if choice.message.tool_calls:
-                handle_tool_calls(messages, choice.message.tool_calls)
-            else:
-                print(choice.message.content)
-                return
-
-        iteration += 1
-
-    print("--- Maximum iteration limit reached. ---")
+    print(response)
 
 
 if __name__ == "__main__":
