@@ -1,4 +1,5 @@
 import json
+import subprocess
 from json import JSONDecodeError
 from pathlib import Path
 
@@ -16,158 +17,208 @@ def handle_tool_calls(messages, tool_calls):
         if name == "Read":
             try:
                 arguments = json.loads(arguments)
-                with open(arguments["file_path"]) as f:
-                    response = f.read()
+                if not isinstance(arguments, dict):
+                    response = "Error: Invalid Read arguments."
+                else:
+                    file_path = arguments.get("file_path")
+                    if not isinstance(file_path, str) or not file_path:
+                        response = "Error: Invalid Read arguments."
+                    else:
+                        response = Path(file_path).read_text(encoding="utf-8")
 
             except FileNotFoundError:
-                messages.append(
-                    {
-                        "role": "tool",
-                        "tool_call_id": tool_call.id,
-                        "content": "Error: File not found.",
-                    }
-                )
+                response = "Error: File not found."
 
             except PermissionError:
-                messages.append(
-                    {
-                        "role": "tool",
-                        "tool_call_id": tool_call.id,
-                        "content": "Error: File read access denied.",
-                    }
-                )
+                response = "Error: File read access denied."
 
             except JSONDecodeError:
-                messages.append(
-                    {
-                        "role": "tool",
-                        "tool_call_id": tool_call.id,
-                        "content": "Error: Failed to parse json arguments",
-                    }
-                )
+                response = "Error: Failed to parse json arguments"
+
+            except UnicodeDecodeError:
+                response = "Error: File is not valid UTF-8."
+
+            except OSError as e:
+                response = f"Error: File operation failed: {e}"
 
             except Exception as e:
-                messages.append(
-                    {
-                        "role": "tool",
-                        "tool_call_id": tool_call.id,
-                        "content": f"Error encountered: {e}",
-                    }
-                )
-            else:
-                messages.append(
-                    {"role": "tool", "tool_call_id": tool_call.id, "content": response}
-                )
+                response = f"Error encountered: {e}"
+
+            messages.append(
+                {"role": "tool", "tool_call_id": tool_call.id, "content": response}
+            )
 
         elif name == "Write":
             try:
                 arguments = json.loads(arguments)
-                file_path = Path(arguments["file_path"])
-                content = arguments["content"]
+                if not isinstance(arguments, dict):
+                    response = "Error: Invalid Write arguments."
+                else:
+                    file_path = arguments.get("file_path")
+                    content = arguments.get("content")
+                    if (
+                        not isinstance(file_path, str)
+                        or not file_path
+                        or not isinstance(content, str)
+                    ):
+                        response = "Error: Invalid Write arguments."
+                    else:
+                        path = Path(file_path)
+                        path.parent.mkdir(parents=True, exist_ok=True)
+                        path.write_text(content, encoding="utf-8")
+                        response = content
 
-                if not file_path.exists():
-                    file_path.parent.mkdir(parents=True, exist_ok=True)
-                    file_path.touch()
-
-                with open(file_path, "wt") as f:
-                    f.write(content)
-
-                messages.append(
-                    {"role": "tool", "tool_call_id": tool_call.id, "content": content}
-                )
+            except FileNotFoundError:
+                response = "Error: File not found."
 
             except PermissionError:
-                messages.append(
-                    {
-                        "role": "tool",
-                        "tool_call_id": tool_call.id,
-                        "content": "Error: Permission denied.",
-                    }
-                )
+                response = "Error: File access denied."
 
             except JSONDecodeError:
-                messages.append(
-                    {
-                        "role": "tool",
-                        "tool_call_id": tool_call.id,
-                        "content": "Error: Failed to parse json arguments",
-                    }
-                )
+                response = "Error: Failed to parse json arguments"
+
+            except UnicodeEncodeError:
+                response = "Error: Content is not valid UTF-8."
+
+            except OSError as e:
+                response = f"Error: File operation failed: {e}"
 
             except Exception as e:
-                messages.append(
-                    {
-                        "role": "tool",
-                        "tool_call_id": tool_call.id,
-                        "content": f"Error encountered: {e}",
-                    }
-                )
+                response = f"Error encountered: {e}"
+
+            messages.append(
+                {"role": "tool", "tool_call_id": tool_call.id, "content": response}
+            )
 
         elif name == "Bash":
             try:
                 arguments = json.loads(arguments)
-                command = arguments["command"]
-
-                messages.append(
-                    {
-                        "role": "tool",
-                        "tool_call_id": tool_call.id,
-                        "content": run_bash(command),
-                    }
-                )
+                if not isinstance(arguments, dict):
+                    response = "Error: Invalid Bash arguments."
+                else:
+                    command = arguments.get("command")
+                    if not isinstance(command, str):
+                        response = "Error: Invalid Bash arguments."
+                    else:
+                        response = run_bash(command)
 
             except JSONDecodeError:
-                messages.append(
-                    {
-                        "role": "tool",
-                        "tool_call_id": tool_call.id,
-                        "content": "Error: Failed to parse json arguments",
-                    }
-                )
+                response = "Error: Failed to parse json arguments"
+
+            except subprocess.TimeoutExpired:
+                response = "Error: Command timed out."
 
             except Exception as e:
-                messages.append(
-                    {
-                        "role": "tool",
-                        "tool_call_id": tool_call.id,
-                        "content": f"Error encountered: {e}",
-                    }
-                )
+                response = f"Error encountered: {e}"
+
+            messages.append(
+                {"role": "tool", "tool_call_id": tool_call.id, "content": response}
+            )
 
         elif name == "Skill":
             try:
                 arguments = json.loads(arguments)
-                name = arguments["name"]
-                args = arguments.get("args")
-                if isinstance(args, str):
-                    args = args.split()
-
-                response = invoke_skill(name, args)
-                messages.append(
-                    {
-                        "role": "tool",
-                        "tool_call_id": tool_call.id,
-                        "content": response,
-                    }
-                )
+                if not isinstance(arguments, dict):
+                    response = "Error: Invalid Skill arguments."
+                else:
+                    skill_name = arguments.get("name")
+                    args = arguments.get("args")
+                    if (
+                        not isinstance(skill_name, str)
+                        or not skill_name
+                        or (args is not None and not isinstance(args, str))
+                    ):
+                        response = "Error: Invalid Skill arguments."
+                    else:
+                        if isinstance(args, str):
+                            args = args.split()
+                        response = invoke_skill(skill_name, args)
 
             except JSONDecodeError:
-                messages.append(
-                    {
-                        "role": "tool",
-                        "tool_call_id": tool_call.id,
-                        "content": "Error: Failed to parse json arguments",
-                    }
-                )
+                response = "Error: Failed to parse json arguments"
+
+            except FileNotFoundError:
+                response = "Error: Skill file not found."
+
+            except PermissionError:
+                response = "Error: Skill file access denied."
+
+            except UnicodeDecodeError:
+                response = "Error: Skill file is not valid UTF-8."
+
+            except OSError as e:
+                response = f"Error: Skill operation failed: {e}"
 
             except Exception as e:
-                messages.append(
-                    {
-                        "role": "tool",
-                        "tool_call_id": tool_call.id,
-                        "content": f"Error encountered: {e}",
-                    }
-                )
+                response = f"Error encountered: {e}"
+
+            messages.append(
+                {"role": "tool", "tool_call_id": tool_call.id, "content": response}
+            )
+
+        elif name == "Edit":
+            try:
+                arguments = json.loads(arguments)
+                if not isinstance(arguments, dict):
+                    response = "Error: Invalid edit arguments."
+                else:
+                    file_path = arguments.get("file_path")
+                    old_string = arguments.get("old_string")
+                    new_string = arguments.get("new_string")
+                    operation = arguments.get("operation")
+
+                    if (
+                        not isinstance(file_path, str)
+                        or not file_path
+                        or not isinstance(old_string, str)
+                        or not old_string
+                        or not isinstance(new_string, str)
+                    ):
+                        response = "Error: Invalid edit arguments."
+                    elif operation not in {"replace", "insert_before", "insert_after"}:
+                        response = "Error: Unsupported edit operation."
+                    else:
+                        path = Path(file_path)
+                        content = path.read_text(encoding="utf-8")
+
+                        if content.count(old_string) != 1:
+                            response = "Old string not unique or not found in file."
+                        else:
+                            if operation == "replace":
+                                updated_content = content.replace(old_string, new_string, 1)
+                            elif operation == "insert_before":
+                                updated_content = content.replace(
+                                    old_string, new_string + old_string, 1
+                                )
+                            else:
+                                updated_content = content.replace(
+                                    old_string, old_string + new_string, 1
+                                )
+
+                            path.write_text(updated_content, encoding="utf-8")
+                            response = updated_content
+
+            except FileNotFoundError:
+                response = "Error: File not found."
+
+            except PermissionError:
+                response = "Error: File access denied."
+
+            except JSONDecodeError:
+                response = "Error: Failed to parse json arguments"
+
+            except UnicodeDecodeError:
+                response = "Error: File is not valid UTF-8."
+
+            except OSError as e:
+                response = f"Error: File operation failed: {e}"
+
+            except Exception as e:
+                response = f"Error encountered: {e}"
+
+            messages.append(
+                {"role": "tool", "tool_call_id": tool_call.id, "content": response}
+            )
 
         else:
             messages.append(
