@@ -1,5 +1,7 @@
 from openai import OpenAI
 
+from services.tools_handler import handle_tool_calls
+
 def run_agent(model, messages, tools, API_KEY, BASE_URL):
     """Send one chat-completion request and return the provider response."""
 
@@ -13,12 +15,12 @@ def run_agent(model, messages, tools, API_KEY, BASE_URL):
 
     return chat
 
-def run_agent_loop(model, initial_messages, tools, max_iterations, API_KEY, BASE_URL):
+def run_agent_loop(model, messages, tools, max_iterations, API_KEY, BASE_URL):
 
     iteration = 1
 
     while iteration <= max_iterations:
-        chat = run_agent(model, initial_messages, tools, API_KEY, BASE_URL)
+        chat = run_agent(model, messages, tools, API_KEY, BASE_URL)
 
         if not chat.choices or len(chat.choices) == 0:
             raise RuntimeError("no choices in response")
