@@ -4,6 +4,7 @@ from json import JSONDecodeError
 from pathlib import Path
 
 from services.skills_handlers import invoke_skill
+from services.terminal_logger import log_tool_call, log_tool_result
 from utils.helpers import run_bash
 
 
@@ -13,6 +14,7 @@ def handle_tool_calls(messages, tool_calls):
     for tool_call in tool_calls:
         name = tool_call.function.name
         arguments = tool_call.function.arguments
+        log_tool_call(name, tool_call.id, arguments)
 
         if name == "Read":
             try:
@@ -230,3 +232,5 @@ def handle_tool_calls(messages, tool_calls):
                     "content": f"Error: Requested tool not found :{name}",
                 }
             )
+
+        log_tool_result(name, tool_call.id, messages[-1]["content"])

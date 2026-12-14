@@ -1,6 +1,11 @@
 import sys
 
 from openai import OpenAI
+from services.terminal_logger import (
+    log_assistant_message,
+    log_iteration,
+    log_iteration_limit,
+)
 
 
 def run_agent(model, messages, tools, API_KEY, BASE_URL):
@@ -23,10 +28,7 @@ def run_agent_loop(model, messages, tools, max_iterations, API_KEY, BASE_URL):
     iteration = 1
 
     while iteration <= max_iterations:
-        print(
-            f"[agent] Iteration {iteration}/{max_iterations}: sending request",
-            file=sys.stderr,
-        )
+        log_iteration(iteration, max_iterations)
         chat = run_agent(model, messages, tools, API_KEY, BASE_URL)
 
         if not chat.choices:
@@ -34,19 +36,18 @@ def run_agent_loop(model, messages, tools, max_iterations, API_KEY, BASE_URL):
 
         for choice in chat.choices:
             messages.append(choice.message)
+            log_assistant_message(choice.message.content)
 
             if choice.message.tool_calls:
                 print(
-                    f"[agent] Assistant requested {len(choice.message.tool_calls)} tool call(s)",
+                    f"[Agent] Requested {len(choice.message.tool_calls)} tool call(s).",
                     file=sys.stderr,
                 )
                 handle_tool_calls(messages, choice.message.tool_calls)
             else:
-                if choice.message.content:
-                    print(f"[agent] Assistant: {choice.message.content}", file=sys.stderr)
                 return choice.message.content
 
         iteration += 1
 
-    print("[agent] Maximum iteration limit reached", file=sys.stderr)
+    log_iteration_limit()
     return "--- Maximum iteration limit reached. ---"
