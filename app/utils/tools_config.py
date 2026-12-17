@@ -111,4 +111,62 @@ The old_string must uniquely identify the edit location.
             },
         },
     },
+    {
+        "type": "function",
+        "function": {
+            "name": "lsp",
+            "description": (
+                "Use Python language intelligence to navigate and "
+                "understand the codebase. Supports finding definitions, "
+                "references, hover information, and file symbols. "
+                "Line and character positions are 1-based."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "operation": {
+                        "type": "string",
+                        "enum": [
+                            "definition",
+                            "references",
+                            "hover",
+                            "document_symbols",
+                        ],
+                        "description": "The LSP operation to perform.",
+                    },
+                    "file_path": {
+                        "type": "string",
+                        "description": (
+                            "Path to a Python file, relative to the workspace "
+                            "or absolute within the workspace."
+                        ),
+                    },
+                    "line": {
+                        "type": "integer",
+                        "description": (
+                            "1-based line number. Required for all operations "
+                            "except document_symbols."
+                        ),
+                    },
+                    "character": {
+                        "type": "integer",
+                        "description": (
+                            "1-based character position. Required for all "
+                            "operations except document_symbols."
+                        ),
+                    },
+                    "include_declaration": {
+                        "type": "boolean",
+                        "description": (
+                            "Whether references should include the declaration."
+                        ),
+                    },
+                },
+                "required": ["operation", "file_path"],
+                "additionalProperties": False,
+            },
+        },
+    },
 ]
+
+
