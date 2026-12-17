@@ -23,12 +23,15 @@ class LSPClient:
             raise RuntimeError("The document is not open.")
 
         text = document["text"]
-        lines = text.splitlines()
+        lines = text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
 
         if line > len(lines):
             raise ValueError("Line is outside the document.")
 
         line_text = lines[line - 1]
+        if character > len(line_text) + 1:
+            raise ValueError("Character is outside the line.")
+
         prefix = line_text[: character - 1]
 
         utf_16_length = len(prefix.encode("utf-16-le")) // 2
