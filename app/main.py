@@ -26,7 +26,7 @@ async def main():
             "OPENROUTER_API_KEY is not set. Set it in your environment or in a .env file at the project root."
         )
 
-    workspace = args.d.strip() or Path.cwd()
+    workspace = Path(args.d.strip()) or Path.cwd()
 
     lsp_manager = LSPManager()
     lsp_tool = LSPTool(lsp_manager, workspace)
