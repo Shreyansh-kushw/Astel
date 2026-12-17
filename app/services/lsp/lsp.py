@@ -24,7 +24,7 @@ class LSPTool:
             raise FileNotFoundError(f"File not found: {path}")
         if path.suffix != ".py":
             raise ValueError("Only python files are supported.")
-        
+
         return path
 
     def _location_to_dict(self, location):

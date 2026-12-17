@@ -30,13 +30,19 @@ def main():
     messages = parse_prompt(user_prompt)
 
     print("Logs from your program will appear here!", file=sys.stderr)
-    
+
     try:
         response = run_agent_loop(
-            MODEL, messages, tools, max_iterations=30, API_KEY=API_KEY, BASE_URL=BASE_URL, lsp_tool=lsp_tool,
+            MODEL,
+            messages,
+            tools,
+            max_iterations=30,
+            API_KEY=API_KEY,
+            BASE_URL=BASE_URL,
+            lsp_tool=lsp_tool,
         )
         print(response)
-    
+
     finally:
         lsp_manager.close_all()
 
