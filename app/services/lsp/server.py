@@ -1,5 +1,6 @@
 import asyncio
 
+
 async def start_server():
     process = asyncio.create_subprocess_exec(
         "pyright-langserver",

@@ -168,5 +168,3 @@ The old_string must uniquely identify the edit location.
         },
     },
 ]
-
-

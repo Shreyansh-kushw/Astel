@@ -1,14 +1,14 @@
 import asyncio
 from pathlib import Path
 
-class LSPClient:
 
+class LSPClient:
     def __init__(self, transport, workspace: Path):
         self.transport = transport
         self.workspace = workspace.resolve()
 
         self.open_documents: dict[str, dict] = {}
-    
+
     def _uri(self, path: Path) -> str:
         return path.resolve().as_uri()
 
@@ -21,23 +21,20 @@ class LSPClient:
 
         if not document:
             raise RuntimeError("The document is not open.")
-        
+
         text = document["text"]
         lines = text.splitlines()
 
         if line > len(lines):
             raise ValueError("Line is outside the document.")
-        
+
         line_text = lines[line - 1]
-        prefix = line_text[:character - 1]
+        prefix = line_text[: character - 1]
 
         utf_16_length = len(prefix.encode("utf-16-le")) // 2
 
-        return {
-            "line": line - 1,
-            "character": utf_16_length
-        }
-    
+        return {"line": line - 1, "character": utf_16_length}
+
     async def initialize(self):
         uri = self._uri(self.workspace)
 
@@ -104,14 +101,14 @@ class LSPClient:
         )
 
         return result
-    
-    async def open_document(self, path:Path):
+
+    async def open_document(self, path: Path):
         path = path.resolve()
         uri = self._uri(path)
 
         if uri in self.open_documents:
             return
-        
+
         text = await asyncio.to_thread(
             path.read_text,
             encoding="utf-8",
@@ -130,12 +127,12 @@ class LSPClient:
         )
 
         self.open_documents[uri] = {
-            "path":uri,
+            "path": uri,
             "text": text,
             "version": 1,
         }
-    
-    async def sync_document(self, path:Path):
+
+    async def sync_document(self, path: Path):
         path = path.resolve()
         uri = self._uri(path)
 
@@ -147,7 +144,7 @@ class LSPClient:
         if uri not in self.open_documents:
             await self.open_document(path)
             return
-        
+
         document = self.open_documents[uri]
         document["version"] += 1
         document["text"] = text
@@ -156,28 +153,26 @@ class LSPClient:
             "textDocument/didChange",
             {
                 "textDocument": {
-                    "uri" : uri,
+                    "uri": uri,
                     "version": document["version"],
                 },
-                "contentChanges": [
-                    {"text": text}
-                ]
-            }
-        ) 
+                "contentChanges": [{"text": text}],
+            },
+        )
 
-    async def definition(self, path: Path, line:int, character: int):
+    async def definition(self, path: Path, line: int, character: int):
         await self.open_document(path)
 
         return await self.transport.request(
             "textDocument/definition",
             {
-                "textDocument":{
-                    "uri":self._uri(path),
+                "textDocument": {
+                    "uri": self._uri(path),
                 },
-                "position": self._position(path, line, character)
-            }
+                "position": self._position(path, line, character),
+            },
         )
-    
+
     async def references(
         self,
         path: Path,
@@ -190,35 +185,27 @@ class LSPClient:
         return await self.transport.request(
             "textDocument/references",
             {
-                "textDocument":{
-                    "uri":self._uri(path)
-                },
-                "position":self._position(path, line, character),
-                "context": {
-                    "includeDeclaration":include_declaration
-                }
-            }
+                "textDocument": {"uri": self._uri(path)},
+                "position": self._position(path, line, character),
+                "context": {"includeDeclaration": include_declaration},
+            },
         )
-    
+
     async def hover(self, path: Path, line: int, character: int):
         await self.open_document(path)
 
         return await self.transport.request(
             "textDocument/hover",
             {
-                "textDocument": {
-                    "uri": self._uri(path)
-                },
-                "position": self._position(path, line, character)
-            }
+                "textDocument": {"uri": self._uri(path)},
+                "position": self._position(path, line, character),
+            },
         )
-    
+
     async def document_symbols(self, path: Path):
         await self.open_document(path)
 
         return await self.transport.request(
             "textDocument/documentSymbol",
-            {
-                "textDocument": {"uri": self._uri(path)}
-            },
+            {"textDocument": {"uri": self._uri(path)}},
         )
