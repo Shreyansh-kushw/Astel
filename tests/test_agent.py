@@ -1,5 +1,6 @@
+import asyncio
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import AsyncMock, Mock
 
 import pytest
 
@@ -19,12 +20,14 @@ def test_run_agent_sends_request_to_openai_compatible_client(monkeypatch):
 
     messages = [{"role": "user", "content": "hello"}]
     tool_definitions = [{"type": "function"}]
-    result = agent.run_agent(
-        "test-model",
-        messages,
-        tool_definitions,
-        "test-key",
-        "https://example.invalid/v1",
+    result = asyncio.run(
+        agent.run_agent(
+            "test-model",
+            messages,
+            tool_definitions,
+            "test-key",
+            "https://example.invalid/v1",
+        )
     )
 
     assert result is expected_response
@@ -44,19 +47,21 @@ def test_run_agent_loop_continues_after_tool_call(monkeypatch, capsys):
             chat_response(SimpleNamespace(content="Done", tool_calls=None)),
         ]
     )
-    run_agent = Mock(side_effect=lambda *args: next(responses))
-    handle_calls = Mock(
-        side_effect=lambda messages, calls: messages.append({"role": "tool"})
+    run_agent = AsyncMock(side_effect=lambda *args: next(responses))
+    handle_calls = AsyncMock(
+        side_effect=lambda messages, calls, lsp_tool: messages.append({"role": "tool"})
     )
     monkeypatch.setattr(agent, "run_agent", run_agent)
     monkeypatch.setattr("services.tools_handler.handle_tool_calls", handle_calls)
     messages = [{"role": "user", "content": "read a file"}]
 
-    result = agent.run_agent_loop("model", messages, [], 30, "key", "url")
+    result = asyncio.run(
+        agent.run_agent_loop("model", messages, [], 30, "key", "url", None)
+    )
 
     assert result == "Done"
     assert run_agent.call_count == 2
-    handle_calls.assert_called_once_with(messages, tool_calls)
+    handle_calls.assert_awaited_once_with(messages, tool_calls, None)
     assert messages[-2] == {"role": "tool"}
     logs = capsys.readouterr().err
     assert "[Turn 1/30] Waiting for response..." in logs
@@ -65,21 +70,24 @@ def test_run_agent_loop_continues_after_tool_call(monkeypatch, capsys):
 
 
 def test_run_agent_loop_rejects_empty_choices(monkeypatch):
-    monkeypatch.setattr(agent, "run_agent", lambda *args: SimpleNamespace(choices=[]))
+    async def empty_response(*args):
+        return SimpleNamespace(choices=[])
+
+    monkeypatch.setattr(agent, "run_agent", empty_response)
 
     with pytest.raises(RuntimeError, match="no choices in response"):
-        agent.run_agent_loop("model", [], [], 30, "key", "url")
+        asyncio.run(agent.run_agent_loop("model", [], [], 30, "key", "url", None))
 
 
 def test_run_agent_loop_stops_at_iteration_limit(monkeypatch):
     response = chat_response(SimpleNamespace(content=None, tool_calls=[object()]))
-    run_agent = Mock(return_value=response)
-    handle_calls = Mock()
+    run_agent = AsyncMock(return_value=response)
+    handle_calls = AsyncMock()
     monkeypatch.setattr(agent, "run_agent", run_agent)
     monkeypatch.setattr("services.tools_handler.handle_tool_calls", handle_calls)
 
-    result = agent.run_agent_loop("model", [], [], 3, "key", "url")
+    result = asyncio.run(agent.run_agent_loop("model", [], [], 3, "key", "url", None))
 
     assert result == "--- Maximum iteration limit reached. ---"
     assert run_agent.call_count == 3
-    assert handle_calls.call_count == 3
+    assert handle_calls.await_count == 3

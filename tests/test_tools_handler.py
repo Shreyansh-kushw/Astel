@@ -1,3 +1,4 @@
+import asyncio
 import json
 import subprocess
 from types import SimpleNamespace
@@ -19,12 +20,16 @@ def tool_message(messages):
     return messages[-1]
 
 
+def execute_tool_calls(messages, calls):
+    asyncio.run(handle_tool_calls(messages, calls, lsp_tool=None))
+
+
 def run_edit(messages, arguments):
-    handle_tool_calls(messages, [tool_call("Edit", json.dumps(arguments))])
+    execute_tool_calls(messages, [tool_call("Edit", json.dumps(arguments))])
 
 
 def run_tool(messages, name, arguments):
-    handle_tool_calls(messages, [tool_call(name, json.dumps(arguments))])
+    execute_tool_calls(messages, [tool_call(name, json.dumps(arguments))])
 
 
 @pytest.mark.parametrize(
@@ -58,7 +63,7 @@ def test_edit_applies_operation_and_returns_one_result(tmp_path, operation, expe
 def test_edit_reports_invalid_json():
     messages = []
 
-    handle_tool_calls(messages, [tool_call("Edit", "{")])
+    execute_tool_calls(messages, [tool_call("Edit", "{")])
 
     assert tool_message(messages)["content"] == "Error: Failed to parse json arguments"
 
@@ -177,7 +182,7 @@ def test_read_returns_file_contents_and_logs_tool_activity(tmp_path, capsys):
     file_path.write_text("hello", encoding="utf-8")
     messages = []
 
-    handle_tool_calls(
+    execute_tool_calls(
         messages, [tool_call("Read", json.dumps({"file_path": str(file_path)}))]
     )
 
@@ -195,7 +200,7 @@ def test_read_returns_file_contents_and_logs_tool_activity(tmp_path, capsys):
 def test_read_reports_missing_file():
     messages = []
 
-    handle_tool_calls(
+    execute_tool_calls(
         messages, [tool_call("Read", json.dumps({"file_path": "/missing/file"}))]
     )
 
@@ -205,7 +210,7 @@ def test_read_reports_missing_file():
 def test_read_reports_invalid_json():
     messages = []
 
-    handle_tool_calls(messages, [tool_call("Read", "{")])
+    execute_tool_calls(messages, [tool_call("Read", "{")])
 
     assert tool_message(messages)["content"] == "Error: Failed to parse json arguments"
 
@@ -235,7 +240,7 @@ def test_tools_report_invalid_argument_shapes(tool_name, arguments, expected):
 def test_tools_report_invalid_json(tool_name):
     messages = []
 
-    handle_tool_calls(messages, [tool_call(tool_name, "{")])
+    execute_tool_calls(messages, [tool_call(tool_name, "{")])
 
     assert tool_message(messages)["content"] == "Error: Failed to parse json arguments"
 
@@ -269,7 +274,7 @@ def test_write_creates_parent_directories_and_returns_content(tmp_path):
     file_path = tmp_path / "nested" / "output.txt"
     messages = []
 
-    handle_tool_calls(
+    execute_tool_calls(
         messages,
         [
             tool_call(
@@ -285,7 +290,7 @@ def test_write_creates_parent_directories_and_returns_content(tmp_path):
 def test_write_reports_invalid_json():
     messages = []
 
-    handle_tool_calls(messages, [tool_call("Write", "{")])
+    execute_tool_calls(messages, [tool_call("Write", "{")])
 
     assert tool_message(messages)["content"] == "Error: Failed to parse json arguments"
 
@@ -324,7 +329,7 @@ def test_bash_returns_runner_output(monkeypatch):
     )
     messages = []
 
-    handle_tool_calls(messages, [tool_call("Bash", json.dumps({"command": "pwd"}))])
+    execute_tool_calls(messages, [tool_call("Bash", json.dumps({"command": "pwd"}))])
 
     assert tool_message(messages)["content"] == "ran:pwd"
 
@@ -361,7 +366,7 @@ def test_skill_returns_instructions_to_model(monkeypatch):
     )
     messages = []
 
-    handle_tool_calls(
+    execute_tool_calls(
         messages,
         [
             tool_call(
@@ -383,7 +388,7 @@ def test_skill_allows_omitted_optional_arguments(monkeypatch):
     )
     messages = []
 
-    handle_tool_calls(messages, [tool_call("Skill", json.dumps({"name": "/review"}))])
+    execute_tool_calls(messages, [tool_call("Skill", json.dumps({"name": "/review"}))])
 
     assert tool_message(messages)["content"] == "/review:None"
 
@@ -416,7 +421,7 @@ def test_skill_reports_loader_errors(monkeypatch, error, expected):
 def test_unknown_tool_returns_error():
     messages = []
 
-    handle_tool_calls(messages, [tool_call("Unknown", "{}")])
+    execute_tool_calls(messages, [tool_call("Unknown", "{}")])
 
     assert (
         tool_message(messages)["content"] == "Error: Requested tool not found :Unknown"
@@ -431,7 +436,7 @@ def test_tool_calls_append_one_result_each(monkeypatch):
         tool_call("Bash", json.dumps({"command": "second"}), "call-2"),
     ]
 
-    handle_tool_calls(messages, calls)
+    execute_tool_calls(messages, calls)
 
     assert [message["tool_call_id"] for message in messages] == ["call-1", "call-2"]
     assert [message["content"] for message in messages] == ["first", "second"]

@@ -8,7 +8,7 @@ from services.terminal_logger import (
 )
 
 
-def run_agent(model, messages, tools, API_KEY, BASE_URL):
+async def run_agent(model, messages, tools, API_KEY, BASE_URL):
     """Send one chat-completion request and return the provider response."""
 
     client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
@@ -22,14 +22,14 @@ def run_agent(model, messages, tools, API_KEY, BASE_URL):
     return chat
 
 
-def run_agent_loop(model, messages, tools, max_iterations, API_KEY, BASE_URL, lsp_tool):
+async def run_agent_loop(model, messages, tools, max_iterations, API_KEY, BASE_URL, lsp_tool):
     from services.tools_handler import handle_tool_calls
 
     iteration = 1
 
     while iteration <= max_iterations:
         log_iteration(iteration, max_iterations)
-        chat = run_agent(model, messages, tools, API_KEY, BASE_URL)
+        chat = await run_agent(model, messages, tools, API_KEY, BASE_URL)
 
         if not chat.choices:
             raise RuntimeError("no choices in response")
@@ -43,7 +43,7 @@ def run_agent_loop(model, messages, tools, max_iterations, API_KEY, BASE_URL, ls
                     f"[Agent] Requested {len(choice.message.tool_calls)} tool call(s).",
                     file=sys.stderr,
                 )
-                handle_tool_calls(messages, choice.message.tool_calls, lsp_tool)
+                await handle_tool_calls(messages, choice.message.tool_calls, lsp_tool)
             else:
                 return choice.message.content
 

@@ -8,7 +8,7 @@ from services.terminal_logger import log_tool_call, log_tool_result
 from utils.helpers import run_bash
 
 
-def handle_tool_calls(messages, tool_calls, lsp_tool):
+async def handle_tool_calls(messages, tool_calls, lsp_tool):
     """Execute model-requested tools and append each result to the chat messages."""
 
     for tool_call in tool_calls:

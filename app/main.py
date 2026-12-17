@@ -1,5 +1,6 @@
 import argparse
 import sys
+import asyncio
 from pathlib import Path
 
 from services.lsp.manager import LSPManager
@@ -10,7 +11,7 @@ from utils.config import API_KEY, BASE_URL, MODEL
 from utils.tools_config import tools
 
 
-def main():
+async def main():
     """Parse command-line input and run the interactive agent loop."""
 
     p = argparse.ArgumentParser()
@@ -32,7 +33,7 @@ def main():
     print("Logs from your program will appear here!", file=sys.stderr)
 
     try:
-        response = run_agent_loop(
+        response = await run_agent_loop(
             MODEL,
             messages,
             tools,
@@ -44,8 +45,8 @@ def main():
         print(response)
 
     finally:
-        lsp_manager.close_all()
+        await lsp_manager.close_all()
 
 
 if __name__ == "__main__":
-    main()
+    asyncio.run(main())
