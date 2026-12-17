@@ -38,6 +38,17 @@ def test_parse_prompt_preserves_plain_prompt(tmp_path, monkeypatch):
 
     assert messages[1] == {"role": "user", "content": "List the project files"}
     assert "You have access to the following skills" in messages[0]["content"]
+    assert "preserve unrelated or user-authored changes" in messages[0]["content"]
+    assert "Line and character positions are 1-based" in messages[0]["content"]
+
+
+def test_parse_prompt_lists_available_skills(tmp_path, monkeypatch):
+    create_skill(tmp_path)
+    monkeypatch.chdir(tmp_path)
+
+    messages = parse_prompt("Review this project")
+
+    assert "Code Review - Review source code" in messages[0]["content"]
 
 
 def test_parse_prompt_invokes_prefixed_skill(tmp_path, monkeypatch):
