@@ -2,7 +2,7 @@ from pathlib import Path
 from urllib.parse import urlparse, unquote
 from urllib.request import url2pathname
 
-from app.services.lsp.manager import LSPManager
+from services.lsp.manager import LSPManager
 
 
 class LSPTool:
@@ -24,6 +24,8 @@ class LSPTool:
             raise FileNotFoundError(f"File not found: {path}")
         if path.suffix != ".py":
             raise ValueError("Only python files are supported.")
+        
+        return path
 
     def _location_to_dict(self, location):
         uri = location.get("uri") or location.get("targetUri")

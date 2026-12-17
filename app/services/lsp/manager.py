@@ -2,8 +2,8 @@ import asyncio
 import shutil
 from pathlib import Path
 
-from app.services.lsp.transport import JSONRPCTransport
-from app.services.lsp.client import LSPClient
+from services.lsp.transport import JSONRPCTransport
+from services.lsp.client import LSPClient
 
 
 class LSPManager:

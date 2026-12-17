@@ -22,7 +22,7 @@ def run_agent(model, messages, tools, API_KEY, BASE_URL):
     return chat
 
 
-def run_agent_loop(model, messages, tools, max_iterations, API_KEY, BASE_URL):
+def run_agent_loop(model, messages, tools, max_iterations, API_KEY, BASE_URL, lsp_tool):
     from services.tools_handler import handle_tool_calls
 
     iteration = 1
@@ -43,7 +43,7 @@ def run_agent_loop(model, messages, tools, max_iterations, API_KEY, BASE_URL):
                     f"[Agent] Requested {len(choice.message.tool_calls)} tool call(s).",
                     file=sys.stderr,
                 )
-                handle_tool_calls(messages, choice.message.tool_calls)
+                handle_tool_calls(messages, choice.message.tool_calls, lsp_tool)
             else:
                 return choice.message.content
 
