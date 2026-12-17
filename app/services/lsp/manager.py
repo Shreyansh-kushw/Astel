@@ -81,8 +81,8 @@ class LSPManager:
     async def close_workspace(self, workspace:Path):
         workspace = workspace.resolve()
 
-        client = self.get_client(workspace)
-        process = self.processes.pop()
+        client = await self.get_client(workspace)
+        process = self.processes.pop(workspace)
 
         if client is None or process is None:
             return

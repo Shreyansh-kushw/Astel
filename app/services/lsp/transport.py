@@ -23,7 +23,7 @@ class JSONRPCTransport:
         body = json.dumps(message).encode("utf-8")
 
         header = (
-            f"Content-Length : {len(body)}\r\n"
+            f"Content-Length: {len(body)}\r\n"
             "\r\n"
         ).encode("ascii")
 
@@ -83,7 +83,7 @@ class JSONRPCTransport:
                 break
                 
             key, value = line.decode("ascii").split(":", 1)
-            headers[key.strip().lower()] == value.strip()
+            headers[key.strip().lower()] = value.strip()
         
         content_length = int(headers.get('content-length'))
         body = await self.process.stdout.readexactly(content_length)
@@ -108,7 +108,7 @@ class JSONRPCTransport:
                                 RuntimeError(str(message["error"]))
                             )
                         else:
-                            future.set_result(str(message["result"]))
+                            future.set_result(message["result"])
 
                 # Requests initiated by the server
                 elif 'id' in message and 'method' in message:
@@ -116,13 +116,13 @@ class JSONRPCTransport:
                 
                 # Notifications sent by the server
                 elif 'method' in message:
-                    self.notifications.put(message)
+                    await self.notifications.put(message)
         
         except asyncio.CancelledError:
             raise
 
         except Exception as e:
-            for future in self._pending.values:
+            for future in self._pending.values():
                 if not future.done():
                     future.set_exception(e)
     
