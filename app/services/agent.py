@@ -22,7 +22,9 @@ async def run_agent(model, messages, tools, API_KEY, BASE_URL):
     return chat
 
 
-async def run_agent_loop(model, messages, tools, max_iterations, API_KEY, BASE_URL, lsp_tool):
+async def run_agent_loop(
+    model, messages, tools, max_iterations, API_KEY, BASE_URL, lsp_tool
+):
     from services.tools_handler import handle_tool_calls
 
     iteration = 1
