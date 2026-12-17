@@ -16,6 +16,7 @@ async def main():
 
     p = argparse.ArgumentParser()
     p.add_argument("-p", required=True)
+    p.add_argument("-d")
     args = p.parse_args()
 
     user_prompt = args.p.strip()
@@ -25,8 +26,10 @@ async def main():
             "OPENROUTER_API_KEY is not set. Set it in your environment or in a .env file at the project root."
         )
 
+    workspace = args.d.strip() or Path.cwd()
+
     lsp_manager = LSPManager()
-    lsp_tool = LSPTool(lsp_manager, Path.cwd())
+    lsp_tool = LSPTool(lsp_manager, workspace)
 
     messages = parse_prompt(user_prompt)
 
