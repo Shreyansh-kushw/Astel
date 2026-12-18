@@ -1,6 +1,6 @@
 # Architecture
 
-This document describes the architecture of the **Claude Code Agent**, a command-line
+This document describes the architecture of **Astel**, a command-line
 coding assistant built in Python. It uses an OpenAI-compatible chat API with function
 calling (tools) and can read and write files, execute shell commands, navigate code via
 the Language Server Protocol (LSP), and load local agent skills.
@@ -396,7 +396,7 @@ installed locally in `node_modules/.bin/` or globally on `PATH`.
 
 ## 10. Summary
 
-The Claude Code Agent is a layered, tool-using coding agent:
+Astel is a layered, tool-using coding agent:
 
 - **CLI layer** (`main.py`) handles arguments and bootstraps the loop.
 - **Orchestration layer** (`agent.py`) iterates model calls and tool results.

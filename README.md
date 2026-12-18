@@ -1,4 +1,4 @@
-# Claude Code Agent
+# Astel
 
 A command-line coding assistant built in Python. It uses an OpenAI-compatible
 chat API and can read and write files, execute shell commands, and load local
