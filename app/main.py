@@ -16,7 +16,7 @@ async def main():
 
     p = argparse.ArgumentParser()
     p.add_argument("-p", required=True)
-    p.add_argument("-d")
+    p.add_argument("-d", default="")
     args = p.parse_args()
 
     user_prompt = args.p.strip()
