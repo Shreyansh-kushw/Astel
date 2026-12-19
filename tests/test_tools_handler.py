@@ -193,9 +193,8 @@ def test_read_returns_file_contents_and_logs_tool_activity(tmp_path, capsys):
         "content": "hello",
     }
     logs = capsys.readouterr().err
-    assert "Tool call: Read (call-1)" in logs
-    assert '"file_path"' in logs
-    assert "Tool result: Read (call-1)\n  hello" in logs
+    assert "Read\n  file_path:" in logs
+    assert "✓ hello" in logs
 
 
 def test_read_reports_missing_file():

@@ -1,10 +1,10 @@
-import sys
-
 from openai import AsyncOpenAI
+
 from services.terminal_logger import (
     log_assistant_message,
     log_iteration,
     log_iteration_limit,
+    log_tool_requests,
 )
 from utils.schemas import Messages, ToolCall, serialize_message
 
@@ -62,10 +62,7 @@ async def run_agent_loop(
                 )
                 messages.append(message)
 
-                print(
-                    f"[Agent] Requested {len(choice.message.tool_calls)} tool call(s).",
-                    file=sys.stderr,
-                )
+                log_tool_requests(len(choice.message.tool_calls))
                 await handle_tool_calls(messages, choice.message.tool_calls, lsp_tool)
             else:
                 message = Messages(

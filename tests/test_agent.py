@@ -67,8 +67,8 @@ def test_run_agent_loop_continues_after_tool_call(monkeypatch, capsys):
     handle_calls.assert_awaited_once_with(messages, tool_calls, None)
     assert messages[-2] == {"role": "tool"}
     logs = capsys.readouterr().err
-    assert "[Turn 1/30] Waiting for response..." in logs
-    assert "[Agent] Requested 1 tool call(s)." in logs
+    assert "Turn 1/30" in logs
+    assert "Calling 1 tool" in logs
     assert "Assistant\n  Done" in logs
 
 

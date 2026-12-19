@@ -33,8 +33,6 @@ async def main():
 
     messages = await parse_prompt(user_prompt, lsp_tool=lsp_tool)
 
-    print("Logs from your program will appear here!", file=sys.stderr)
-
     try:
         response = await run_agent_loop(
             MODEL,

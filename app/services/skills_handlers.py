@@ -6,7 +6,7 @@ from services.agent import run_agent_loop
 from utils.config import API_KEY, MODEL, BASE_URL
 from utils.tools_config import tools
 from utils.helpers import _regex_check, _skill_exists
-
+from utils.schemas import Messages
 
 def parse_skills():
     """Return names and descriptions for valid local skill directories."""
@@ -50,10 +50,10 @@ async def invoke_skill(skill: str, arguments: list[str] | None = None, lsp_tool=
 
         if frontmatter.get("context", "") == "fork":
             messages = [
-                {
-                    "role": "user",
-                    "content": body,
-                }
+                Messages(
+                    role="user",
+                    content=body,
+                ),
             ]
 
             response = await run_agent_loop(

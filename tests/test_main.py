@@ -41,4 +41,3 @@ def test_main_prints_final_assistant_response(monkeypatch, capsys):
     manager.close_all.assert_awaited_once_with()
     captured = capsys.readouterr()
     assert captured.out == "Hello there\n"
-    assert "Logs from your program" in captured.err
