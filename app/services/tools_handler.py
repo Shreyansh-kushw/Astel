@@ -249,7 +249,13 @@ async def handle_tool_calls(messages, tool_calls, lsp_tool):
             _append_tool_response(messages, name, tool_call.id, response)
 
         else:
-            log_tool_result(name, tool_call.id, f"Error: Requested tool not found :{name}")
+            log_tool_result(
+                name, tool_call.id, f"Error: Requested tool not found :{name}"
+            )
             messages.append(
-                ToolResponse(role="tool", tool_call_id=tool_call.id, content=f"Error: Requested tool not found :{name}")
+                ToolResponse(
+                    role="tool",
+                    tool_call_id=tool_call.id,
+                    content=f"Error: Requested tool not found :{name}",
+                )
             )

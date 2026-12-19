@@ -19,7 +19,10 @@ class MessageSchema(BaseModel, Mapping[str, object]):
 
     def __eq__(self, other):
         if isinstance(other, Mapping):
-            return all(hasattr(self, key) and getattr(self, key) == value for key, value in dict(other).items())
+            return all(
+                hasattr(self, key) and getattr(self, key) == value
+                for key, value in dict(other).items()
+            )
         return super().__eq__(other)
 
     def get(self, key: str, default=None):
