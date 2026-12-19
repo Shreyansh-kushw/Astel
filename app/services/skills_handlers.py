@@ -8,6 +8,7 @@ from utils.tools_config import tools
 from utils.helpers import _regex_check, _skill_exists
 from utils.schemas import Messages
 
+
 def parse_skills():
     """Return names and descriptions for valid local skill directories."""
 
