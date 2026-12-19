@@ -1,6 +1,6 @@
 import sys
 
-from openai import OpenAI
+from openai import AsyncOpenAI
 from services.terminal_logger import (
     log_assistant_message,
     log_iteration,
@@ -11,9 +11,9 @@ from services.terminal_logger import (
 async def run_agent(model, messages, tools, API_KEY, BASE_URL):
     """Send one chat-completion request and return the provider response."""
 
-    client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
+    client = AsyncOpenAI(api_key=API_KEY, base_url=BASE_URL)
 
-    chat = client.chat.completions.create(
+    chat = await client.with_options(max_retries=5).chat.completions.create(
         model=model,
         messages=messages,
         tools=tools,

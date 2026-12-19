@@ -13,10 +13,11 @@ def chat_response(message):
 
 def test_run_agent_sends_request_to_openai_compatible_client(monkeypatch):
     client = Mock()
+    client.with_options.return_value = client
     expected_response = object()
-    client.chat.completions.create.return_value = expected_response
+    client.chat.completions.create = AsyncMock(return_value=expected_response)
     openai_factory = Mock(return_value=client)
-    monkeypatch.setattr(agent, "OpenAI", openai_factory)
+    monkeypatch.setattr(agent, "AsyncOpenAI", openai_factory)
 
     messages = [{"role": "user", "content": "hello"}]
     tool_definitions = [{"type": "function"}]
@@ -34,6 +35,7 @@ def test_run_agent_sends_request_to_openai_compatible_client(monkeypatch):
     openai_factory.assert_called_once_with(
         api_key="test-key", base_url="https://example.invalid/v1"
     )
+    client.with_options.assert_called_once_with(max_retries=5)
     client.chat.completions.create.assert_called_once_with(
         model="test-model", messages=messages, tools=tool_definitions
     )

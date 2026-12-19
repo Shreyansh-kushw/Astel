@@ -134,7 +134,9 @@ async def handle_tool_calls(messages, tool_calls, lsp_tool):
                     else:
                         if isinstance(args, str):
                             args = args.split()
-                        response = invoke_skill(skill_name, args)
+                        response = await invoke_skill(
+                            skill_name, args, lsp_tool=lsp_tool
+                        )
 
             except JSONDecodeError:
                 response = "Error: Failed to parse json arguments"

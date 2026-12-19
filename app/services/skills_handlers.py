@@ -26,7 +26,7 @@ def parse_skills():
     return skillset
 
 
-def invoke_skill(skill: str, arguments: list[str] | None = None):
+async def invoke_skill(skill: str, arguments: list[str] | None = None, lsp_tool=None):
     """Load a skill and replace its argument placeholders with supplied values."""
 
     if _skill_exists(skill):
@@ -56,7 +56,9 @@ def invoke_skill(skill: str, arguments: list[str] | None = None):
                 }
             ]
 
-            response = run_agent_loop(MODEL, messages, tools, 30, API_KEY, BASE_URL)
+            response = await run_agent_loop(
+                MODEL, messages, tools, 30, API_KEY, BASE_URL, lsp_tool
+            )
 
             return (
                 f"Skill {skill[1:]} ran in a separate context and returned: {response}"

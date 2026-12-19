@@ -15,7 +15,7 @@ You have access to the following skills:
 Follow relevant skill instructions already included in the conversation. Otherwise, use the Skill tool with the exact slash-prefixed skill name and optional concise arguments. Do not invent unavailable skills."""
 
 
-def parse_prompt(user_prompt: str):
+async def parse_prompt(user_prompt: str, lsp_tool=None):
     """Convert a user prompt and invoked skills into chat messages for the agent."""
 
     _skills = []
@@ -51,7 +51,9 @@ def parse_prompt(user_prompt: str):
 
         if _skills:
             for skill in _skills:
-                invoked_skills.append(invoke_skill(skill, _arguments))
+                invoked_skills.append(
+                    await invoke_skill(skill, _arguments, lsp_tool=lsp_tool)
+                )
             task_prompt.append(" ".join(_arguments))
             _arguments = []
             _skills = []
@@ -61,7 +63,7 @@ def parse_prompt(user_prompt: str):
             _arguments = []
     if _skills:
         for skill in _skills:
-            invoked_skills.append(invoke_skill(skill))
+            invoked_skills.append(await invoke_skill(skill, lsp_tool=lsp_tool))
 
     if invoked_skills:
         messages.append(

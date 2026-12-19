@@ -18,7 +18,7 @@ def test_main_prints_final_assistant_response(monkeypatch, capsys):
     messages = [{"role": "user", "content": "hello"}]
     monkeypatch.setattr("sys.argv", ["main.py", "-p", "  hello  "])
     monkeypatch.setattr(main, "API_KEY", "test-key")
-    monkeypatch.setattr(main, "parse_prompt", lambda prompt: messages)
+    monkeypatch.setattr(main, "parse_prompt", AsyncMock(return_value=messages))
     manager = Mock()
     manager.close_all = AsyncMock()
     lsp_tool = object()

@@ -37,6 +37,9 @@ uv run pytest tests/test_tools_handler.py -q
 uv run pytest -q
 ```
 
+If the pytest command fails to spawn after moving or reusing a virtual environment,
+regenerate its launcher with `uv sync --group dev --reinstall-package pytest`.
+
 The automated tests use temporary files and mocked API responses. They do not
 need an API key or make network requests.
 

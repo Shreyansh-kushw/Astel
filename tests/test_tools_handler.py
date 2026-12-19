@@ -3,6 +3,7 @@ import json
 import subprocess
 from types import SimpleNamespace
 from pathlib import Path
+from unittest.mock import AsyncMock
 
 import pytest
 
@@ -362,7 +363,8 @@ def test_bash_reports_runner_error(monkeypatch):
 
 def test_skill_returns_instructions_to_model(monkeypatch):
     monkeypatch.setattr(
-        "services.tools_handler.invoke_skill", lambda name, args: f"{name}:{args}"
+        "services.tools_handler.invoke_skill",
+        AsyncMock(side_effect=lambda name, args, lsp_tool=None: f"{name}:{args}"),
     )
     messages = []
 
@@ -384,7 +386,8 @@ def test_skill_returns_instructions_to_model(monkeypatch):
 
 def test_skill_allows_omitted_optional_arguments(monkeypatch):
     monkeypatch.setattr(
-        "services.tools_handler.invoke_skill", lambda name, args: f"{name}:{args}"
+        "services.tools_handler.invoke_skill",
+        AsyncMock(side_effect=lambda name, args, lsp_tool=None: f"{name}:{args}"),
     )
     messages = []
 
@@ -407,7 +410,7 @@ def test_skill_allows_omitted_optional_arguments(monkeypatch):
     ],
 )
 def test_skill_reports_loader_errors(monkeypatch, error, expected):
-    def fail_skill(name, args):
+    async def fail_skill(name, args, lsp_tool=None):
         raise error
 
     monkeypatch.setattr("services.tools_handler.invoke_skill", fail_skill)

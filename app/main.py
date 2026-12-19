@@ -31,7 +31,7 @@ async def main():
     lsp_manager = LSPManager()
     lsp_tool = LSPTool(lsp_manager, workspace)
 
-    messages = parse_prompt(user_prompt)
+    messages = await parse_prompt(user_prompt, lsp_tool=lsp_tool)
 
     print("Logs from your program will appear here!", file=sys.stderr)
 
