@@ -5,6 +5,7 @@ requires-python = ">=3.14"
 dependencies = [
     "dotenv>=0.9.9",
     "openai>=2.15.0",
+    "pydantic>=2.14.4",
     "pyyaml>=6.0.4",
 ]
 
