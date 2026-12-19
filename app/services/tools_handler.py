@@ -6,7 +6,7 @@ from pathlib import Path
 from services.skills_handlers import invoke_skill
 from services.terminal_logger import log_tool_call, log_tool_result
 from utils.helpers import run_bash
-
+from utils.schemas import ToolResponse
 
 async def handle_tool_calls(messages, tool_calls, lsp_tool):
     """Execute model-requested tools and append each result to the chat messages."""
@@ -47,7 +47,11 @@ async def handle_tool_calls(messages, tool_calls, lsp_tool):
                 response = f"Error encountered: {e}"
 
             messages.append(
-                {"role": "tool", "tool_call_id": tool_call.id, "content": response}
+                ToolResponse(
+                    role="tool",
+                    tool_call_id=tool_call.id,
+                    content=response
+                ),
             )
 
         elif name == "Write":
@@ -89,7 +93,11 @@ async def handle_tool_calls(messages, tool_calls, lsp_tool):
                 response = f"Error encountered: {e}"
 
             messages.append(
-                {"role": "tool", "tool_call_id": tool_call.id, "content": response}
+                ToolResponse(
+                    role="tool",
+                    tool_call_id=tool_call.id,
+                    content=response
+                ),
             )
 
         elif name == "Bash":
@@ -114,7 +122,11 @@ async def handle_tool_calls(messages, tool_calls, lsp_tool):
                 response = f"Error encountered: {e}"
 
             messages.append(
-                {"role": "tool", "tool_call_id": tool_call.id, "content": response}
+                ToolResponse(
+                    role="tool",
+                    tool_call_id=tool_call.id,
+                    content=response
+                ),
             )
 
         elif name == "Skill":
@@ -157,7 +169,11 @@ async def handle_tool_calls(messages, tool_calls, lsp_tool):
                 response = f"Error encountered: {e}"
 
             messages.append(
-                {"role": "tool", "tool_call_id": tool_call.id, "content": response}
+                ToolResponse(
+                    role="tool",
+                    tool_call_id=tool_call.id,
+                    content=response
+                ),
             )
 
         elif name == "Edit":
@@ -223,7 +239,11 @@ async def handle_tool_calls(messages, tool_calls, lsp_tool):
                 response = f"Error encountered: {e}"
 
             messages.append(
-                {"role": "tool", "tool_call_id": tool_call.id, "content": response}
+                ToolResponse(
+                    role="tool",
+                    tool_call_id=tool_call.id,
+                    content=response
+                ),
             )
 
         elif name == "lsp":
@@ -246,20 +266,19 @@ async def handle_tool_calls(messages, tool_calls, lsp_tool):
                 response = f"Error encountered: {e}"
 
             messages.append(
-                {
-                    "role": "tool",
-                    "tool_call_id": tool_call.id,
-                    "content": response,
-                }
+                ToolResponse(
+                    role="tool",
+                    tool_call_id=tool_call.id,
+                    content=response
+                ),
             )
 
         else:
             messages.append(
-                {
-                    "role": "tool",
-                    "tool_call_id": tool_call.id,
-                    "content": f"Error: Requested tool not found :{name}",
-                }
+                ToolResponse(
+                    role="tool",
+                    tool_call_id=tool_call.id,
+                    content=f"Error: Requested tool not found :{name}",
+                ),
             )
 
-        log_tool_result(name, tool_call.id, messages[-1]["content"])

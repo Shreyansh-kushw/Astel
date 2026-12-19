@@ -1,6 +1,6 @@
 from services.skills_handlers import invoke_skill, parse_skills
 from utils.helpers import _skill_exists
-
+from utils.schemas import Messages
 
 SYSTEM_PROMPT = """You are a careful coding assistant working in the user's current project. Help with coding, debugging, explanation, and review. Honor the user's request and answer directly when no tool is needed.
 
@@ -15,7 +15,7 @@ You have access to the following skills:
 Follow relevant skill instructions already included in the conversation. Otherwise, use the Skill tool with the exact slash-prefixed skill name and optional concise arguments. Do not invent unavailable skills."""
 
 
-async def parse_prompt(user_prompt: str, lsp_tool=None):
+async def parse_prompt(user_prompt: str, lsp_tool=None) -> list[Messages]:
     """Convert a user prompt and invoked skills into chat messages for the agent."""
 
     _skills = []
@@ -27,10 +27,10 @@ async def parse_prompt(user_prompt: str, lsp_tool=None):
     available_skills = "\n".join(parse_skills()) or "No local skills are available."
 
     messages = [
-        {
-            "role": "system",
-            "content": SYSTEM_PROMPT.format(skills=available_skills),
-        }
+        Messages(
+            role="system",
+            content=SYSTEM_PROMPT.format(skills=available_skills),
+        ),
     ]
 
     i = 0
@@ -67,13 +67,17 @@ async def parse_prompt(user_prompt: str, lsp_tool=None):
 
     if invoked_skills:
         messages.append(
-            {
-                "role": "user",
-                "content": f"{'\n\n'.join(invoked_skills)}\n\n{'\n'.join(task_prompt)}",
-            }
+            Messages(
+                role= "user",
+                content= f"{'\n\n'.join(invoked_skills)}\n\n{'\n'.join(task_prompt)}",
+            )
         )
 
     else:
-        messages.append({"role": "user", "content": f"{'\n'.join(task_prompt)}"})
-
+        messages.append(
+            Messages(
+                role= "user",
+                content= f"{'\n'.join(task_prompt)}",
+            )
+        )
     return messages
