@@ -68,16 +68,16 @@ async def parse_prompt(user_prompt: str, lsp_tool=None) -> list[Messages]:
     if invoked_skills:
         messages.append(
             Messages(
-                role= "user",
-                content= f"{'\n\n'.join(invoked_skills)}\n\n{'\n'.join(task_prompt)}",
+                role="user",
+                content=f"{'\n\n'.join(invoked_skills)}\n\n{'\n'.join(task_prompt)}",
             )
         )
 
     else:
         messages.append(
             Messages(
-                role= "user",
-                content= f"{'\n'.join(task_prompt)}",
+                role="user",
+                content=f"{'\n'.join(task_prompt)}",
             )
         )
     return messages
