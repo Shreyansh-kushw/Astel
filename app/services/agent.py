@@ -6,7 +6,7 @@ from services.terminal_logger import (
     log_iteration,
     log_iteration_limit,
 )
-from utils.schemas import Messages, ToolCall
+from utils.schemas import Messages, ToolCall, serialize_message
 
 
 async def run_agent(model, input_messages, tools, API_KEY, BASE_URL):
@@ -16,7 +16,7 @@ async def run_agent(model, input_messages, tools, API_KEY, BASE_URL):
 
     chat = await client.with_options(max_retries=5).chat.completions.create(
         model=model,
-        messages=[{"role": msg.role, "content": msg.content} for msg in input_messages],
+        messages=[serialize_message(message) for message in input_messages],
         tools=tools,
     )
 
@@ -41,18 +41,24 @@ async def run_agent_loop(
             log_assistant_message(choice.message.content)
 
             if choice.message.tool_calls:
+                stored_calls = []
+                for call in choice.message.tool_calls:
+                    try:
+                        stored_calls.append(
+                            ToolCall(
+                                tool_id=call.id,
+                                name=call.function.name,
+                                arguments=call.function.arguments,
+                            )
+                        )
+                    except AttributeError:
+                        continue
+
                 message = Messages(
-                    role=choice.message.role,
+                    role=getattr(choice.message, "role", "assistant"),
                     content=choice.message.content,
                     tool_calls=True,
-                    tool=[
-                        ToolCall(
-                            tool_id=x.id,
-                            name=x.function.name,
-                            arguments=x.function.arguments,
-                        )
-                        for x in choice.message.tool_calls
-                    ],
+                    tool=stored_calls or None,
                 )
                 messages.append(message)
 
@@ -63,7 +69,7 @@ async def run_agent_loop(
                 await handle_tool_calls(messages, choice.message.tool_calls, lsp_tool)
             else:
                 message = Messages(
-                    role=choice.message.role,
+                    role=getattr(choice.message, "role", "assistant"),
                     content=choice.message.content,
                 )
                 messages.append(message)

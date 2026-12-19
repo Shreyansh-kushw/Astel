@@ -4,9 +4,16 @@ from json import JSONDecodeError
 from pathlib import Path
 
 from services.skills_handlers import invoke_skill
-from services.terminal_logger import log_tool_call
+from services.terminal_logger import log_tool_call, log_tool_result
 from utils.helpers import run_bash
 from utils.schemas import ToolResponse
+
+
+def _append_tool_response(messages, name, tool_call_id, response):
+    log_tool_result(name, tool_call_id, response)
+    messages.append(
+        ToolResponse(role="tool", tool_call_id=tool_call_id, content=response)
+    )
 
 
 async def handle_tool_calls(messages, tool_calls, lsp_tool):
@@ -47,6 +54,7 @@ async def handle_tool_calls(messages, tool_calls, lsp_tool):
             except Exception as e:
                 response = f"Error encountered: {e}"
 
+            log_tool_result(name, tool_call.id, response)
             messages.append(
                 ToolResponse(role="tool", tool_call_id=tool_call.id, content=response),
             )
@@ -89,9 +97,7 @@ async def handle_tool_calls(messages, tool_calls, lsp_tool):
             except Exception as e:
                 response = f"Error encountered: {e}"
 
-            messages.append(
-                ToolResponse(role="tool", tool_call_id=tool_call.id, content=response),
-            )
+            _append_tool_response(messages, name, tool_call.id, response)
 
         elif name == "Bash":
             try:
@@ -114,9 +120,7 @@ async def handle_tool_calls(messages, tool_calls, lsp_tool):
             except Exception as e:
                 response = f"Error encountered: {e}"
 
-            messages.append(
-                ToolResponse(role="tool", tool_call_id=tool_call.id, content=response),
-            )
+            _append_tool_response(messages, name, tool_call.id, response)
 
         elif name == "Skill":
             try:
@@ -157,9 +161,7 @@ async def handle_tool_calls(messages, tool_calls, lsp_tool):
             except Exception as e:
                 response = f"Error encountered: {e}"
 
-            messages.append(
-                ToolResponse(role="tool", tool_call_id=tool_call.id, content=response),
-            )
+            _append_tool_response(messages, name, tool_call.id, response)
 
         elif name == "Edit":
             try:
@@ -223,9 +225,7 @@ async def handle_tool_calls(messages, tool_calls, lsp_tool):
             except Exception as e:
                 response = f"Error encountered: {e}"
 
-            messages.append(
-                ToolResponse(role="tool", tool_call_id=tool_call.id, content=response),
-            )
+            _append_tool_response(messages, name, tool_call.id, response)
 
         elif name == "lsp":
             try:
@@ -246,15 +246,10 @@ async def handle_tool_calls(messages, tool_calls, lsp_tool):
             except Exception as e:
                 response = f"Error encountered: {e}"
 
-            messages.append(
-                ToolResponse(role="tool", tool_call_id=tool_call.id, content=response),
-            )
+            _append_tool_response(messages, name, tool_call.id, response)
 
         else:
+            log_tool_result(name, tool_call.id, f"Error: Requested tool not found :{name}")
             messages.append(
-                ToolResponse(
-                    role="tool",
-                    tool_call_id=tool_call.id,
-                    content=f"Error: Requested tool not found :{name}",
-                ),
+                ToolResponse(role="tool", tool_call_id=tool_call.id, content=f"Error: Requested tool not found :{name}")
             )

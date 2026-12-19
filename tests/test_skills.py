@@ -39,7 +39,11 @@ def test_parse_prompt_preserves_plain_prompt(tmp_path, monkeypatch):
 
     messages = asyncio.run(parse_prompt("List the project files"))
 
-    assert messages[1] == {"role": "user", "content": "List the project files"}
+    assert messages[1].model_dump(exclude_none=True) == {
+        "role": "user",
+        "content": "List the project files",
+        "tool_calls": False,
+    }
     assert "You have access to the following skills" in messages[0]["content"]
     assert "preserve unrelated or user-authored changes" in messages[0]["content"]
     assert "Line and character positions are 1-based" in messages[0]["content"]

@@ -5,6 +5,7 @@ from unittest.mock import AsyncMock, Mock
 import pytest
 
 import services.agent as agent
+from utils.schemas import Messages, ToolCall
 
 
 def chat_response(message):
@@ -93,3 +94,47 @@ def test_run_agent_loop_stops_at_iteration_limit(monkeypatch):
     assert result == "--- Maximum iteration limit reached. ---"
     assert run_agent.call_count == 3
     assert handle_calls.await_count == 3
+
+
+def test_run_agent_serializes_uniform_messages(monkeypatch):
+    client = Mock()
+    client.with_options.return_value = client
+    client.chat.completions.create = AsyncMock(return_value=object())
+    monkeypatch.setattr(agent, "AsyncOpenAI", Mock(return_value=client))
+
+    messages = [
+        Messages(role="system", content="system prompt"),
+        Messages(
+            role="assistant",
+            content=None,
+            tool_calls=True,
+            tool=[
+                ToolCall(
+                    tool_id="call-1",
+                    name="Read",
+                    arguments='{"file_path":"notes.txt"}',
+                )
+            ],
+        ),
+    ]
+
+    asyncio.run(agent.run_agent("model", messages, [], "key", "url"))
+
+    sent_messages = client.chat.completions.create.await_args.kwargs["messages"]
+    assert sent_messages == [
+        {"role": "system", "content": "system prompt"},
+        {
+            "role": "assistant",
+            "content": None,
+            "tool_calls": [
+                {
+                    "id": "call-1",
+                    "type": "function",
+                    "function": {
+                        "name": "Read",
+                        "arguments": '{"file_path":"notes.txt"}',
+                    },
+                }
+            ],
+        },
+    ]
